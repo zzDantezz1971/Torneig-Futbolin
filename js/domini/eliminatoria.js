@@ -77,3 +77,56 @@ export function creuamentsClassics(grups, perGrup) {
   }
   return null;
 }
+
+/**
+ * Creuaments fixos de la primera ronda per a qualsevol format amb diversos grups, també amb «millors tercers».
+ * Els llocs es col·loquen com caps de sèrie en un ordre fix (1r A, 1r B, 1r C..., 2n A..., i al final els
+ * millors), i s'evita que dos del mateix grup es trobin. Cada plaça és { grup, posicio } o, per als millors,
+ * { millor: i, posicio } (de quin grup vindrà se sap en acabar els grups: vegeu repartirMillors).
+ */
+export function creuamentsFixos(grups, perGrup, millors) {
+  const classics = !millors && creuamentsClassics(grups, perGrup);
+  if (classics) return classics.map((parella) => parella.map(([grup, posicio]) => ({ grup, posicio })));
+  const places = [];
+  for (let posicio = 1; posicio <= perGrup; posicio++) for (let grup = 0; grup < grups; grup++) places.push({ grup, posicio });
+  for (let millor = 0; millor < millors; millor++) places.push({ millor, posicio: perGrup + 1 });
+  const ordre = ordreCapsDeSerie(places.length);
+  const parelles = [];
+  for (let i = 0; i < ordre.length; i += 2) parelles.push([places[ordre[i] - 1] ?? null, places[ordre[i + 1] - 1] ?? null]);
+  evitarMateixGrup(parelles);
+  return parelles;
+}
+
+/** Grup del rival de cada plaça de «millor» (undefined si el rival també és un millor). */
+export function rivalsDelsMillors(parelles) {
+  const rivals = [];
+  for (const [a, b] of parelles) {
+    if (a?.millor !== undefined) rivals[a.millor] = b?.grup;
+    if (b?.millor !== undefined) rivals[b.millor] = a?.grup;
+  }
+  return rivals;
+}
+
+/**
+ * Regla fixa per col·locar els millors tercers (un per grup) a les seves places: en ordre de grup (A, B, C...),
+ * la primera combinació en què cap no es troba amb un equip del seu grup.
+ * millors: [{ id, grup }]. Retorna la llista en l'ordre de les places.
+ */
+export function repartirMillors(parelles, millors) {
+  const rivals = rivalsDelsMillors(parelles);
+  const candidats = [...millors].sort((x, y) => x.grup - y.grup);
+  const usat = candidats.map(() => false);
+  const tria = [];
+  const provar = (k) => {
+    if (k === candidats.length) return true;
+    for (let j = 0; j < candidats.length; j++) {
+      if (usat[j] || candidats[j].grup === rivals[k]) continue;
+      usat[j] = true;
+      tria[k] = candidats[j];
+      if (provar(k + 1)) return true;
+      usat[j] = false;
+    }
+    return false;
+  };
+  return provar(0) ? tria : candidats;
+}

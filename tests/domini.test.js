@@ -347,22 +347,31 @@ test('zona de classificació: 3 grups de 4 amb 8 a quarts marca els 2 primers i 
   for (const files of c.classificacions) assert.ok(zona.has(files[0].id) && zona.has(files[1].id) && !zona.has(files[3].id));
 });
 
-test('quarts amb millors tercers: etiquetes de qui hi anirà i, acabats els grups, d\'on ve cada equip', () => {
+test('quarts amb millors tercers: creuaments fixos i regla fixa per als tercers', () => {
   const format = generarFormats(12).find((f) => f.tipus === 'grups' && f.grups.length === 3 && f.classificats === 8);
   const estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(4) });
   const quarts = calcular(estat).partits.filter((p) => p.fase === 'quarts');
-  const etiquetes = quarts.flatMap((p) => [p.etiquetaA, p.etiquetaB]);
-  assert.deepEqual([...etiquetes].sort(), ['2n millor 1r de grup', '2n millor 2n de grup', '2n millor 3r de grup', '3r millor 1r de grup', '3r millor 2n de grup', 'Millor 1r de grup', 'Millor 2n de grup', 'Millor 3r de grup']);
-  assert.deepEqual([quarts[0].etiquetaA, quarts[0].etiquetaB], ['Millor 1r de grup', '2n millor 3r de grup']);
-  // Acabats els grups: «1r Grup B», «3r Grup C»...
-  let e = estat;
-  for (let c = calcular(e); c.ara && c.ara.fase === 'grups'; c = calcular(e)) e = desarResultat(e, c.ara, [[6, 5]]);
-  const c = calcular(e);
-  for (const p of c.partits.filter((x) => x.fase === 'quarts')) {
-    for (const [id, et] of [[p.a, p.etiquetaA], [p.b, p.etiquetaB]]) {
-      const m = /^(\d)\D+ Grup ([ABC])$/.exec(et);
-      assert.ok(m, et);
-      assert.equal(c.classificacions['ABC'.indexOf(m[2])][Number(m[1]) - 1].id, id);
+  assert.deepEqual(quarts.map((p) => `${p.etiquetaA} – ${p.etiquetaB}`), [
+    '1r Grup A – 2n Grup C',
+    '2n Grup A – 2n Grup B',
+    '1r Grup B – 3r Grup A/C',
+    '1r Grup C – 3r Grup A/B',
+  ]);
+  // Acabats els grups, cada plaça té l'equip que diu l'etiqueta i cap tercer no es troba amb el primer del seu grup.
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    let e = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(seed) });
+    let n = 0;
+    for (let c = calcular(e); c.ara && c.ara.fase === 'grups'; c = calcular(e)) e = desarResultat(e, c.ara, [n++ % 3 ? [6, 5] : [5, 6]]);
+    const c = calcular(e);
+    for (const p of c.partits.filter((x) => x.fase === 'quarts')) {
+      const grups = [];
+      for (const [id, et] of [[p.a, p.etiquetaA], [p.b, p.etiquetaB]]) {
+        const m = /^(\d)\D+ Grup ([ABC])$/.exec(et);
+        assert.ok(m, et);
+        assert.equal(c.classificacions['ABC'.indexOf(m[2])][Number(m[1]) - 1].id, id);
+        grups.push(m[2]);
+      }
+      assert.notEqual(grups[0], grups[1]);
     }
   }
 });
