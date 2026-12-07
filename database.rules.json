@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "torneigs": {
+      "$codi": {
+        ".validate": "$codi.matches(/^[A-Z0-9]{5}$/)",
+        "mestre": {
+          ".read": true,
+          ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || newData.parent().child('intents').child(auth.uid).val() === root.child('pins').child($codi).val())"
+        },
+        "estat": {
+          ".read": true,
+          ".write": "auth != null && newData.parent().child('mestre').val() === auth.uid"
+        },
+        "intents": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isString() && newData.val().length <= 8"
+          }
+        },
+        "$altre": { ".validate": false }
+      }
+    },
+    "pins": {
+      "$codi": {
+        ".write": "auth != null && !data.exists() && newData.parent().parent().child('torneigs').child($codi).child('mestre').val() === auth.uid",
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
+      }
+    }
+  }
+}

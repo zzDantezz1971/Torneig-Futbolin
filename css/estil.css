@@ -195,3 +195,21 @@ tr.classificat td { color: var(--verd); }
 /* Ajustos */
 .partit-equips .nom:first-child .enllac-equip { text-align: right; }
 .llista-historial li > span:last-child { white-space: nowrap; }
+
+/* Connexió entre dispositius */
+.linia-xarxa { margin-top: 8px; text-align: center; }
+.xarxa { font-size: 13px; color: var(--suau); }
+.xarxa b { color: var(--text); letter-spacing: 1px; }
+.xarxa .on { color: var(--verd); }
+.xarxa .off, .xarxa.off { color: var(--taronja); }
+.camp-codi {
+    width: 100%; margin-top: 8px; padding: 12px; background: #000; color: var(--or);
+    border: 2px solid var(--or); border-radius: 10px; font-size: 32px; font-weight: 900;
+    text-align: center; letter-spacing: 8px; text-transform: uppercase; font-family: inherit;
+}
+.compartir { text-align: center; }
+.qr { background: #fff; border-radius: 10px; padding: 8px; width: 220px; max-width: 70%; margin: 8px auto; }
+.qr svg { display: block; width: 100%; height: auto; }
+.codi-gran { font-size: 40px; font-weight: 900; color: var(--or); letter-spacing: 8px; }
+.enllac-text { font-size: 12px; color: var(--suau); overflow-wrap: anywhere; margin: 4px 0 12px; }
+.pin { color: var(--or); font-size: 18px; letter-spacing: 3px; }

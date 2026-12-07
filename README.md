@@ -23,3 +23,17 @@ Els millors terceres/segons de grups de mides diferents es comparen per partit j
 - `tests/`: proves de les regles. Per executar-les cal Node 20 o més nou: `npm test`.
 
 No cal compilar res: es publica tal qual amb GitHub Pages.
+
+## Diversos dispositius (Firebase)
+
+Un dispositiu és el **màster** (apunta resultats) i la resta el segueixen en directe en **mode consulta**,
+amb el codi QR o l'enllaç del menú (`…/?t=CODI`), o escrivint el codi a "Seguir un torneig".
+Amb el **PIN** del màster, un altre dispositiu pot passar a portar el torneig.
+
+- `js/sincro.js`: connexió amb Firebase Realtime Database (projecte `torneig-futboli`).
+- `database.rules.json`: regles de la base de dades (cal copiar-les a la consola de Firebase:
+  Realtime Database → Regles). Només el màster pot escriure l'estat; canviar de màster exigeix el PIN.
+- Cal tenir activat l'inici de sessió **Anònim** (Authentication → Sign-in method).
+- `js/vendor/`: Firebase i el generador de QR empaquetats (`npm install && npm run vendor` per regenerar-los).
+
+Si no hi ha internet, el màster continua funcionant sol i envia l'estat quan torna la connexió.

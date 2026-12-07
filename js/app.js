@@ -8,17 +8,32 @@ import { crearTorneig, calcular, desarResultat, historial, idsClassificats, VERS
 
 const CLAU_TORNEIG = 'torneig-futboli';
 const CLAU_ESBORRANY = 'torneig-futboli-esborrany';
+const CLAU_XARXA = 'torneig-futboli-xarxa'; // { codi, pin } del torneig que porta aquest dispositiu
 const FASES_CONFIGURABLES = ['grups', 'vuitens', 'quarts', 'semis', 'final'];
 
 const app = document.getElementById('app');
 const modal = document.getElementById('modal');
 const modalCos = document.getElementById('modal-cos');
 
-// Aquest dispositiu és el que porta el torneig (més endavant hi haurà dispositius només de consulta).
-const mestre = true;
+// La connexió entre dispositius es carrega a part: si falla, el torneig funciona igual en aquest dispositiu.
+let sincroPromesa = null;
+function sincro() {
+  sincroPromesa ??= import('./sincro.js');
+  return sincroPromesa;
+}
 
-let torneig = carregar(CLAU_TORNEIG);
-if (torneig?.versio !== VERSIO) torneig = null;
+let torneig = carregarTorneigLocal();
+let xarxa = torneig ? carregar(CLAU_XARXA) ?? null : null;
+
+// mestre: aquest dispositiu porta el torneig que es veu. Si no, és un dispositiu de consulta.
+let mestre = true;
+// Mode consulta: { codi, estat: 'connectant' | 'ok' | 'no-trobat' | 'error', aturar }
+let consulta = null;
+
+function carregarTorneigLocal() {
+  const t = carregar(CLAU_TORNEIG);
+  return t?.versio === VERSIO ? t : null;
+}
 
 let esborrany = {
   text: '',
@@ -32,6 +47,8 @@ const ui = {
   pantalla: torneig ? 'joc' : 'inici',
   pestanya: 'partits',
   formatTriat: null,
+  enLinia: null,
+  campioMostrat: undefined,
 };
 
 // ---------- Desar i carregar ----------
@@ -54,7 +71,131 @@ function desar(clau, valor) {
 }
 
 function desarTorneig() {
+  if (!mestre) return;
   desar(CLAU_TORNEIG, torneig);
+  publicar();
+}
+
+// ---------- Xarxa ----------
+
+/** El màster envia l'estat als altres dispositius (si encara no té codi, el demana). */
+async function publicar() {
+  if (!mestre || !torneig) return;
+  try {
+    const s = await sincro();
+    if (!xarxa) {
+      const creat = torneig.creat;
+      registrant ??= s
+        .registrar(torneig)
+        .then((r) => {
+          if (torneig?.creat !== creat || !mestre) return; // s'ha canviat de torneig mentrestant
+          xarxa = r;
+          desar(CLAU_XARXA, xarxa);
+          vigilarMestre();
+          actualitzarIndicadorXarxa();
+        })
+        .finally(() => (registrant = null));
+      await registrant;
+    }
+    if (xarxa && mestre && torneig) await s.publicar(xarxa.codi, torneig);
+  } catch (error) {
+    console.warn('No s\'ha pogut enviar el torneig:', error);
+  }
+}
+
+let registrant = null;
+let deixarDeVigilar = null;
+
+/** Si un altre dispositiu passa a ser el màster (amb el PIN), aquest passa a mode consulta. */
+async function vigilarMestre() {
+  deixarDeVigilar?.();
+  deixarDeVigilar = null;
+  if (!xarxa) return;
+  const codi = xarxa.codi;
+  const s = await sincro();
+  deixarDeVigilar = s.seguir(codi, {
+    onEstat: () => {},
+    onMestre: (soc) => {
+      if (soc === false && mestre && xarxa?.codi === codi) {
+        deixarDeVigilar?.();
+        deixarDeVigilar = null;
+        torneig = null;
+        xarxa = null;
+        desar(CLAU_TORNEIG, null);
+        desar(CLAU_XARXA, null);
+        alert('Un altre dispositiu ara és el màster del torneig. Aquest passa a mode consulta.');
+        entrarConsulta(codi);
+      }
+    },
+    onError: (e) => console.warn(e),
+  });
+}
+
+function entrarConsulta(codi) {
+  consulta?.aturar?.();
+  tancarModal();
+  mestre = false;
+  torneig = null;
+  consulta = { codi, estat: 'connectant' };
+  ui.pantalla = 'joc';
+  ui.campioMostrat = undefined;
+  pintar();
+  sincro()
+    .then((s) => {
+      if (consulta?.codi !== codi) return;
+      consulta.aturar = s.seguir(codi, {
+        onEstat: (estat) => {
+          if (consulta?.codi !== codi) return;
+          consulta.estat = estat ? 'ok' : 'no-trobat';
+          torneig = estat;
+          if (estat) {
+            const campio = calcular(estat).campio;
+            if (ui.campioMostrat !== undefined && campio && campio !== ui.campioMostrat) {
+              ui.pantalla = 'campio';
+              so('audio-campio');
+            }
+            ui.campioMostrat = campio;
+          }
+          if (!estat && ui.pantalla === 'campio') ui.pantalla = 'joc';
+          if (modal.hidden) pintar();
+        },
+        onError: () => {
+          if (consulta?.codi !== codi) return;
+          consulta.estat = 'error';
+          pintar();
+        },
+      });
+    })
+    .catch(() => {
+      if (consulta?.codi !== codi) return;
+      consulta.estat = 'error';
+      pintar();
+    });
+}
+
+function sortirConsulta() {
+  consulta?.aturar?.();
+  consulta = null;
+  mestre = true;
+  torneig = carregarTorneigLocal();
+  xarxa = torneig ? carregar(CLAU_XARXA) ?? null : null;
+  history.replaceState(null, '', location.pathname);
+}
+
+function enllacConsulta(codi) {
+  return `${location.origin}${location.pathname}?t=${codi}`;
+}
+
+function actualitzarIndicadorXarxa() {
+  const el = document.getElementById('estat-xarxa');
+  if (el) el.outerHTML = indicadorXarxa();
+}
+
+function indicadorXarxa() {
+  if (mestre && !xarxa) return `<span id="estat-xarxa" class="xarxa off">Només en aquest dispositiu</span>`;
+  const codi = mestre ? xarxa.codi : consulta?.codi;
+  const estat = ui.enLinia === false ? '<span class="off">● Sense connexió</span>' : '<span class="on">● En línia</span>';
+  return `<span id="estat-xarxa" class="xarxa">${mestre ? 'Màster' : '👀 Consulta'} · Codi <b>${codi}</b> · ${estat}</span>`;
 }
 
 function desarEsborrany() {
@@ -72,7 +213,7 @@ function so(id) {
 
 function pintar() {
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
-  const pantalles = { inici: pantallaInici, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
+  const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
 }
@@ -84,6 +225,37 @@ function pantallaInici() {
         <h1>⚽ Torneig de Futbolí</h1>
         ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar el torneig</button>` : ''}
         <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
+        <button class="btn btn-secundari" data-accio="anar-seguir">👀 Seguir un torneig</button>
+      </div>
+    </div>`;
+}
+
+function pantallaSeguir() {
+  return `
+    <div class="inici">
+      <div class="caixa">
+        <h1>👀 Seguir un torneig</h1>
+        <p class="suau">Escriu el codi que surt al dispositiu màster (o escaneja el seu codi QR amb la càmera).</p>
+        <input id="codi-seguir" class="camp-codi" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODI">
+        <div class="error" id="error-seguir"></div>
+        <button class="btn btn-principal" data-accio="seguir">Seguir</button>
+        <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
+      </div>
+    </div>`;
+}
+
+function pantallaEsperaConsulta() {
+  const textos = {
+    connectant: 'Connectant…',
+    'no-trobat': `No s'ha trobat cap torneig amb el codi <b>${escapar(consulta.codi)}</b>.`,
+    error: "No s'ha pogut connectar. Comprova la connexió a internet.",
+  };
+  return `
+    <div class="inici">
+      <div class="caixa">
+        <h1>👀 Torneig ${escapar(consulta.codi)}</h1>
+        <p>${textos[consulta.estat] ?? textos.connectant}</p>
+        <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
       </div>
     </div>`;
 }
@@ -237,6 +409,7 @@ function horaFi(c) {
 }
 
 function pantallaJoc() {
+  if (!torneig) return consulta ? pantallaEsperaConsulta() : pantallaInici();
   const c = calcular(torneig);
   const desc = descriure(torneig.format);
   const teGrups = torneig.format.tipus === 'grups';
@@ -291,6 +464,7 @@ function pantallaJoc() {
             </div>`
           : '<div class="xifres"><div class="xifra"><b>Torneig acabat</b></div></div>'
       }
+      <div class="linia-xarxa">${indicadorXarxa()}</div>
     </div>
     ${destacat}
     <div class="pestanyes">
@@ -340,6 +514,7 @@ function quadre(c) {
 }
 
 function pantallaCampio() {
+  if (!torneig) return pantallaJoc();
   const c = calcular(torneig);
   if (!c.campio) {
     ui.pantalla = 'joc';
@@ -394,19 +569,58 @@ function modalHistorial(id) {
   obrirModal(`<h2>${escapar(c.nom(id))}</h2><ul class="llista-historial">${files || '<li class="suau">Encara no ha jugat cap partit.</li>'}</ul>`);
 }
 
-function modalMenu() {
+async function modalMenu() {
+  if (!mestre) {
+    obrirModal(`
+      <h2>Menú</h2>
+      <p>Aquest dispositiu està en <b>mode consulta</b>: veu el torneig <b>${escapar(consulta?.codi ?? '')}</b> en directe, però no pot apuntar resultats.</p>
+      <div class="botonera" style="flex-direction:column">
+        <button class="btn btn-secundari" data-accio="fer-me-mestre">🔑 Passar a ser el màster (cal el PIN)</button>
+        <button class="btn btn-secundari" data-accio="anar-inici">← Sortir</button>
+      </div>`);
+    return;
+  }
+  let compartir;
+  if (xarxa) {
+    const enllac = enllacConsulta(xarxa.codi);
+    compartir = `
+      <div class="compartir">
+        <p class="suau">Perquè altres mòbils o tauletes vegin el torneig en directe, que escanegin aquest codi o obrin l'enllaç:</p>
+        <div class="qr" id="qr"></div>
+        <div class="codi-gran">${xarxa.codi}</div>
+        <div class="enllac-text">${escapar(enllac)}</div>
+        <button class="btn btn-principal btn-ample" data-accio="compartir">📤 Compartir l'enllaç</button>
+        <p class="suau" style="font-size:14px;margin-top:14px">🔑 PIN de màster: <b class="pin">${xarxa.pin}</b><br>Amb aquest PIN, un altre dispositiu pot passar a portar el torneig (per exemple, si aquest es queda sense bateria). No el comparteixis amb tothom.</p>
+      </div>`;
+  } else {
+    compartir = `<p class="suau">Encara no hi ha connexió amb internet: el torneig només es veu en aquest dispositiu. Quan hi hagi connexió, es podrà compartir.</p>`;
+  }
   obrirModal(`
     <h2>Menú</h2>
+    ${compartir}
     <div class="botonera" style="flex-direction:column">
       <button class="btn btn-secundari" data-accio="anar-inici">Anar a l'inici</button>
       <button class="btn btn-secundari" data-accio="nou-torneig">🔄 Nou torneig</button>
     </div>
     <p class="suau" style="font-size:13px">El torneig es desa en aquest dispositiu: si tanques l'app, el pots continuar des de l'inici.</p>`);
+  if (xarxa) {
+    try {
+      const { default: qrcode } = await import('./vendor/qrcode.js');
+      const qr = qrcode(0, 'M');
+      qr.addData(enllacConsulta(xarxa.codi));
+      qr.make();
+      const el = document.getElementById('qr');
+      if (el) el.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    } catch {
+      // Sense QR: queda el codi i l'enllaç.
+    }
+  }
 }
 
 // ---------- Accions ----------
 
 function comprovarCampio() {
+  if (!mestre) return;
   const c = calcular(torneig);
   if (c.campio && torneig.campioVist !== c.campio) {
     torneig = { ...torneig, campioVist: c.campio };
@@ -416,10 +630,19 @@ function comprovarCampio() {
   }
 }
 
-function nouTorneig() {
-  if (torneig && !confirm("S'esborrarà el torneig actual. Vols continuar?")) return;
+function esborrarTorneigLocal() {
   torneig = null;
-  desarTorneig();
+  xarxa = null;
+  deixarDeVigilar?.();
+  deixarDeVigilar = null;
+  desar(CLAU_TORNEIG, null);
+  desar(CLAU_XARXA, null);
+}
+
+function nouTorneig() {
+  if (torneig && mestre && !confirm("S'esborrarà el torneig actual. Vols continuar?")) return;
+  if (!mestre) sortirConsulta();
+  esborrarTorneigLocal();
   ui.pantalla = 'inscripcions';
   ui.formatTriat = null;
 }
@@ -427,6 +650,7 @@ function nouTorneig() {
 const accions = {
   crear() {
     if (torneig && !confirm("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà. Vols continuar?")) return;
+    esborrarTorneigLocal();
     ui.pantalla = 'inscripcions';
   },
   continuar() {
@@ -434,7 +658,53 @@ const accions = {
   },
   'anar-inici'() {
     tancarModal();
+    if (!mestre) sortirConsulta();
     ui.pantalla = 'inici';
+  },
+  'anar-seguir'() {
+    ui.pantalla = 'seguir';
+  },
+  seguir() {
+    const codi = String(document.getElementById('codi-seguir')?.value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (codi.length !== 5) {
+      document.getElementById('error-seguir').textContent = 'El codi té 5 lletres o números.';
+      return false;
+    }
+    history.replaceState(null, '', `?t=${codi}`);
+    entrarConsulta(codi);
+    return false;
+  },
+  'fer-me-mestre'() {
+    const codi = consulta?.codi;
+    if (!codi) return false;
+    if (carregarTorneigLocal() && !confirm('Aquest dispositiu ja tenia un torneig desat, que es perdrà. Vols continuar?')) return false;
+    const pin = prompt('PIN de màster del torneig (4 xifres):');
+    if (!pin) return false;
+    sincro()
+      .then((s) => s.ferMeMestre(codi, pin.trim()))
+      .then((estat) => {
+        consulta?.aturar?.();
+        consulta = null;
+        mestre = true;
+        torneig = estat;
+        xarxa = { codi, pin: pin.trim() };
+        desar(CLAU_TORNEIG, torneig);
+        desar(CLAU_XARXA, xarxa);
+        vigilarMestre();
+        tancarModal();
+        history.replaceState(null, '', location.pathname);
+        ui.pantalla = 'joc';
+        pintar();
+        alert('Ara aquest dispositiu és el màster del torneig.');
+      })
+      .catch((error) => alert(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut canviar el màster. Comprova la connexió."));
+    return false;
+  },
+  compartir() {
+    const url = enllacConsulta(xarxa.codi);
+    if (navigator.share) navigator.share({ title: 'Torneig de futbolí', text: `Segueix el torneig en directe (codi ${xarxa.codi}):`, url }).catch(() => {});
+    else navigator.clipboard?.writeText(url).then(() => alert('Enllaç copiat.'), () => {});
+    return false;
   },
   'anar-inscripcions'() {
     ui.pantalla = 'inscripcions';
@@ -600,4 +870,24 @@ setInterval(() => {
   if (el && torneig) el.textContent = horaFi(calcular(torneig));
 }, 60000);
 
-pintar();
+// En obrir l'app: un enllaç ?t=CODI obre el mode consulta (si aquest dispositiu no és el màster d'aquell torneig).
+const codiEnllac = new URLSearchParams(location.search).get('t')?.toUpperCase().replace(/[^A-Z0-9]/g, '');
+if (codiEnllac && !(torneig && xarxa?.codi === codiEnllac)) {
+  entrarConsulta(codiEnllac);
+} else {
+  if (codiEnllac) history.replaceState(null, '', location.pathname);
+  pintar();
+  if (torneig) {
+    publicar(); // torna a enviar l'estat (per si l'última vegada no hi havia connexió)
+    vigilarMestre();
+  }
+}
+
+sincro()
+  .then((s) =>
+    s.vigilarConnexio((enLinia) => {
+      ui.enLinia = enLinia;
+      actualitzarIndicadorXarxa();
+    }),
+  )
+  .catch(() => {});

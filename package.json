@@ -4,6 +4,12 @@
   "type": "module",
   "description": "Gestor de tornejos de futbolí de La Sitgetana",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "vendor": "esbuild eines/firebase.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/firebase.js && esbuild eines/qrcode.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/qrcode.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.4.0",
+    "qrcode-generator": "^2.0.4"
   }
 }
