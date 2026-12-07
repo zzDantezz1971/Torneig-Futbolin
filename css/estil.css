@@ -354,9 +354,9 @@ body.sense-scroll { overflow: hidden; }
 
 /* ---------- Marcador en directe ---------- */
 .directe { margin: 8px 0 12px; padding: 10px; border-radius: 12px; background: #15161a; border: 1px solid #333; text-align: center; }
-.directe.en-marxa { border-color: var(--vermell); box-shadow: 0 0 0 1px rgba(244, 67, 54, 0.4); }
+.directe.en-marxa { border-color: #4a4a4a; }
 .dir-titol { font-size: 13px; font-weight: 900; text-transform: uppercase; color: var(--suau); letter-spacing: 0.5px; margin-bottom: 6px; }
-.directe.en-marxa .dir-titol { color: var(--vermell); }
+.dir-viu { color: var(--vermell); }
 .punt-viu { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--vermell); margin-right: 4px; animation: parpelleig 1.2s infinite; vertical-align: 1px; }
 @keyframes parpelleig { 50% { opacity: 0.2; } }
 .dir-marcador { display: flex; align-items: flex-start; justify-content: center; gap: 10px; }
@@ -373,17 +373,17 @@ body.sense-scroll { overflow: hidden; }
 .dir-boto:disabled { opacity: 0.3; cursor: default; }
 .dir-partides { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .dir-partida { flex: 1; min-width: 92px; max-width: 170px; background: #222429; border: 1px solid #3a3a3a; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.dir-partida.ara { border-color: var(--vermell); }
+.dir-partida.ara { border-color: var(--or); }
 .dir-partida-num { font-size: 11px; font-weight: 900; text-transform: uppercase; color: var(--suau); letter-spacing: 0.5px; }
-.dir-partida.ara .dir-partida-num { color: var(--vermell); }
+.dir-partida.ara .dir-partida-num { color: var(--or); }
 .dir-partida-res { font-size: 24px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
 .dir-partida-res b { font-weight: 900; color: var(--suau); }
 .dir-partida-res b.guanya { color: var(--or); }
 .dir-partida-guanyador { font-size: 12px; color: var(--suau); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dir-guanyador { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(240, 180, 41, 0.12); border: 2px solid var(--or); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.dir-guanyador-etiqueta { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; color: var(--or); }
-.dir-guanyador-nom { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
-.dir-guanyador-res { font-size: 12px; color: var(--suau); }
+.dir-guanyador { margin: 10px auto 0; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: rgba(240, 180, 41, 0.1); border: 1px solid var(--or); display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.dir-guanyador-etiqueta { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; color: var(--or); }
+.dir-guanyador-nom { font-size: 17px; font-weight: 900; color: var(--text); line-height: 1.15; }
+.dir-guanyador-res { font-size: 11px; color: var(--suau); }
 
 
 /* ---------- Estadístiques ---------- */
