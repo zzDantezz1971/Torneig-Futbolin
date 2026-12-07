@@ -401,7 +401,7 @@ function pantallaInici() {
       <div class="caixa">
         <h1>⚽ Torneig de Futbolí</h1>
         ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar: ${escapar(nomTorneig(torneig))}</button>` : ''}
-        <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
+        <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">${socOrganitzador() ? '➕' : '🔒'} Crear torneig</button>
         <button class="btn btn-secundari" data-accio="anar-seguir">👀 Seguir un torneig</button>
         <button class="btn btn-secundari" data-accio="anar-historial">📜 Historial</button>
       </div>
@@ -861,8 +861,9 @@ let tancarDialeg = null;
  * - amb pin: el text escrit o null
  * Sense botó de cancel·lar és un avís.
  */
-function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar', cancellar = 'Cancel·lar', perill = false, pin = false }) {
-  tancarDialeg?.(pin ? null : false);
+function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar', cancellar = 'Cancel·lar', perill = false, pin = false, clau = false }) {
+  const ambCamp = pin || clau;
+  tancarDialeg?.(ambCamp ? null : false);
   return new Promise((resol) => {
     dialeg.innerHTML = `
       <div class="dialeg-caixa" role="alertdialog" aria-modal="true">
@@ -870,6 +871,7 @@ function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar',
         ${titol ? `<h3 class="dialeg-titol">${escapar(titol)}</h3>` : ''}
         ${text ? `<p class="dialeg-text">${text}</p>` : ''}
         ${pin ? '<input class="dialeg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">' : ''}
+        ${clau ? '<input class="dialeg-pin dialeg-clau" type="password" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clau">' : ''}
         <div class="dialeg-error"></div>
         <div class="dialeg-botons">
           ${cancellar ? `<button class="btn btn-secundari" data-dialeg="no">${escapar(cancellar)}</button>` : ''}
@@ -887,10 +889,11 @@ function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar',
     };
     tancarDialeg = fi;
     const si = () => {
-      if (!pin) return fi(true);
+      if (!ambCamp) return fi(true);
       const valor = camp.value.trim();
-      if (!/^\d{4}$/.test(valor)) {
-        dialeg.querySelector('.dialeg-error').textContent = 'El PIN té 4 xifres.';
+      const error = pin ? (/^\d{4}$/.test(valor) ? '' : 'El PIN té 4 xifres.') : valor ? '' : 'Escriu la clau.';
+      if (error) {
+        dialeg.querySelector('.dialeg-error').textContent = error;
         camp.focus();
         return;
       }
@@ -898,8 +901,8 @@ function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar',
     };
     dialeg.onclick = (ev) => {
       const b = ev.target.closest('[data-dialeg]');
-      if (b) b.dataset.dialeg === 'si' ? si() : fi(pin ? null : false);
-      else if (ev.target === dialeg && cancellar) fi(pin ? null : false);
+      if (b) b.dataset.dialeg === 'si' ? si() : fi(ambCamp ? null : false);
+      else if (ev.target === dialeg && cancellar) fi(ambCamp ? null : false);
     };
     if (camp) {
       camp.addEventListener('keydown', (ev) => ev.key === 'Enter' && si());
@@ -1061,7 +1064,38 @@ async function finalitzarTorneig() {
   return true;
 }
 
+// ---------- Organitzadors: només ells poden crear torneigs ----------
+
+const CLAU_ORGANITZADOR = 'torneig-futboli-organitzador';
+
+function socOrganitzador() {
+  return carregar(CLAU_ORGANITZADOR) === true;
+}
+
+/** Si aquest dispositiu encara no és d'organitzador, demana la clau (una sola vegada). */
+async function assegurarOrganitzador() {
+  if (socOrganitzador()) return true;
+  const clau = await obrirDialeg({
+    icona: '🔒',
+    titol: 'Només organitzadors',
+    text: "Per crear torneigs cal la clau d'organitzador. Només es demana la primera vegada en aquest dispositiu.",
+    clau: true,
+    acceptar: 'Entrar',
+  });
+  if (!clau) return false;
+  try {
+    const s = await sincro();
+    await s.ferMeOrganitzador(clau);
+  } catch (error) {
+    await avisar(error?.message === "La clau no és correcta." ? error.message : "No s'ha pogut comprovar la clau. Cal connexió a internet.", { icona: '⚠️' });
+    return false;
+  }
+  desar(CLAU_ORGANITZADOR, true);
+  return true;
+}
+
 async function nouTorneig() {
+  if (!(await assegurarOrganitzador())) return false;
   if (torneig && mestre && !(await confirmar("S'esborrarà el torneig actual.", { icona: '🔄', titol: 'Nou torneig', acceptar: 'Començar-ne un de nou', perill: true }))) return false;
   sortirModeLectura();
   esborrarTorneigLocal();
@@ -1071,6 +1105,7 @@ async function nouTorneig() {
 
 const accions = {
   async crear() {
+    if (!(await assegurarOrganitzador())) return false;
     if (torneig && !(await confirmar("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà.", { icona: '⚠️', titol: 'Crear un torneig nou', acceptar: 'Crear-ne un de nou', perill: true }))) return false;
     esborrarTorneigLocal();
     ui.pantalla = 'inscripcions';
