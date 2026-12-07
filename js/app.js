@@ -280,12 +280,19 @@ function pantallaJoc() {
 
   return `
     <div class="capcalera">
-      <img src="fondo.png" alt="La Sitgetana" class="logo-petit">
-      <div class="info">
-        <b>${escapar(desc.titol)}</b><br>
-        ${c.pendents ? `Falten <b>${c.pendents}</b> partits · fi cap a les <b id="hora-fi">${horaFi(c)}</b>` : 'Torneig acabat'}
+      <div class="capcalera-fila">
+        <img src="fondo.png" alt="La Sitgetana" class="logo-petit">
+        <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰ Menú</button>
       </div>
-      <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰</button>
+      <div class="format">${escapar(desc.titol)}</div>
+      ${
+        c.pendents
+          ? `<div class="xifres">
+              <div class="xifra">Falten<b>${c.pendents} partits</b></div>
+              <div class="xifra">Fi prevista<b id="hora-fi">${horaFi(c)}</b></div>
+            </div>`
+          : '<div class="xifres"><div class="xifra"><b>Torneig acabat</b></div></div>'
+      }
     </div>
     ${destacat}
     <div class="pestanyes">
