@@ -1654,7 +1654,6 @@ function modalHistorial(id) {
   };
   const dg = f.golsFavor - f.golsContra;
   const xifra = (valor, nom, classe = '') => `<div class="fe-xifra ${classe}"><b>${valor}</b><span>${nom}</span></div>`;
-  const ambPartides = f.partits.some((p) => p.millorDe > 1);
   const grup = f.grup
     ? `<div class="fe-grup">${c.classificacions.length > 1 ? `Grup ${LLETRES_GRUP[f.grup.grup]}` : 'Lliga'}: <b>${f.grup.posicio}r</b> amb ${f.grup.punts} ${f.grup.punts === 1 ? 'punt' : 'punts'}</div>`
     : '';
@@ -1680,7 +1679,6 @@ function modalHistorial(id) {
       ${grup}
       <div class="fe-xifres">
         ${xifra(f.jugats, 'Jugats')}${xifra(f.guanyats, 'Guanyats', 'v')}${xifra(f.perduts, 'Perduts', 'd')}
-        ${ambPartides ? xifra(`${f.partidesGuanyades}-${f.partidesPerdudes}`, 'Partides G-P') : ''}
         ${xifra(f.golsFavor, 'Gols a favor')}${xifra(f.golsContra, 'Gols en contra')}${xifra(`${dg > 0 ? '+' : ''}${dg}`, 'Diferència')}
       </div>
       ${proper}
