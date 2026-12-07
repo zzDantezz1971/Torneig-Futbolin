@@ -482,6 +482,22 @@ function tancarQuadreComplet() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 
+/** A pantalla completa el quadre s'amplia perquè ompli tota la pantalla. */
+function ajustarQuadreComplet() {
+  const complet = app.querySelector('.quadre-complet');
+  const tot = complet?.querySelector('.qd-tot');
+  if (!tot) return;
+  tot.style.zoom = '';
+  const caixa = tot.getBoundingClientRect();
+  const dalt = caixa.top - complet.getBoundingClientRect().top + complet.scrollTop;
+  const ampleDisponible = complet.clientWidth - 24;
+  const altDisponible = complet.clientHeight - dalt - 16;
+  if (!caixa.width || !caixa.height) return;
+  const factor = Math.min(ampleDisponible / caixa.width, altDisponible / caixa.height);
+  tot.style.zoom = String(Math.max(1, Math.min(3, factor)).toFixed(3));
+}
+addEventListener('resize', () => ajustarQuadreComplet());
+
 // Si es surt de la pantalla completa amb el botó enrere del mòbil, es tanca el quadre.
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && ui.quadreComplet) {
@@ -561,6 +577,7 @@ function pintar() {
   const nouComplet = app.querySelector('.quadre-complet');
   if (nouComplet && scrollComplet) [nouComplet.scrollLeft, nouComplet.scrollTop] = scrollComplet;
   if (!nouComplet && ui.quadreComplet && ui.pantalla !== 'joc') tancarQuadreComplet();
+  ajustarQuadreComplet();
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
   actualitzarCelebracio();
 }

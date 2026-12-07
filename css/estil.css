@@ -293,7 +293,8 @@ tr.classificat td { color: var(--verd); }
 
 .quadre-complet { position: fixed; inset: 0; z-index: 50; background: #000; overflow: auto; padding: 8px 12px 20px; }
 .quadre-complet-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--or); font-weight: 900; font-size: 18px; margin-bottom: 8px; position: sticky; left: 0; }
-.quadre-complet .quadre-scroll { overflow: visible; width: auto; margin: 0; padding: 0; --col: clamp(186px, calc((100vw - 28px) / (var(--n, 3) + 0.1 + var(--g, 0) * 1.1)), 300px); }
+.quadre-complet .quadre-scroll { overflow: visible; width: auto; margin: 0; padding: 0; --col: 196px; }
+.quadre-complet .quadre-arbre { min-height: calc(var(--alt) + 10px); }
 body.sense-scroll { overflow: hidden; }
 
 /* ---------- Diàlegs propis ---------- */
