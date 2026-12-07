@@ -1117,7 +1117,7 @@ function panellsTV(c, teGrups, teQuadre) {
     });
   }
   // El quadre només surt quan s'hi arriba (acabada la fase de grups o la lliga).
-  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria, grupsComplets: true })}</div>`, '🏆 Quadre']);
+  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria, grupsComplets: true, tercerSotaFinal: true })}</div>`, '🏆 Quadre']);
   const propers = c.cua.filter((p) => p !== c.ara).slice(0, 7);
   if (propers.length) {
     panells.push([
@@ -1198,8 +1198,6 @@ function mostrarPanellTV(i) {
       e.classList.add('on');
     }
   });
-  // El marcador de dalt canvia de mida segons el panell: cal tornar a encaixar-ho tot.
-  if (app.querySelector('.tv')) requestAnimationFrame(ajustarTV);
 }
 
 /** Cada panell s'amplia o s'encongeix perquè ompli el seu espai sense sobresortir. */
@@ -1426,7 +1424,7 @@ function columnaGrups(c, { complet = false } = {}) {
   return `<div class="qd-ronda qd-col-grups"><div class="qd-titol">${c.classificacions.length > 1 ? 'Fase de grups' : 'Classificació'}<small>${c.grupsAcabats ? 'acabada' : 'en joc'}</small></div><div class="qd-cos qd-cos-grups">${grups}</div></div>`;
 }
 
-function arbre(c, { senseGrups = false, grupsComplets = false } = {}) {
+function arbre(c, { senseGrups = false, grupsComplets = false, tercerSotaFinal = false } = {}) {
   const q = quadreEliminatoria(c);
   if (!q.rondes.length) return '';
   const totes = q.rondes;
@@ -1443,6 +1441,8 @@ function arbre(c, { senseGrups = false, grupsComplets = false } = {}) {
     let cos;
     if (final) {
       cos = `<div class="qd-parella sola"><div class="qd-casella">${caixaArbre(c, ronda.partits[0])}</div></div>`;
+      // A la pantalla de consulta, el 3r i 4t lloc va just a sota de la final.
+      if (tercerSotaFinal && q.tercer) cos += `<div class="qd-tercer sota-final"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`;
     } else {
       cos = '';
       for (let i = 0; i < ronda.partits.length; i += 2) {
@@ -1455,7 +1455,7 @@ function arbre(c, { senseGrups = false, grupsComplets = false } = {}) {
     const md = ronda.partits[0].millorDe > 1 ? '<small>al millor de 3</small>' : '';
     return `<div class="qd-ronda ${r > 0 ? 'amb-entrada' : ''} ${final ? 'final' : ''}"><div class="qd-titol">${NOM_FASE[ronda.fase]}${md}</div><div class="qd-cos">${cos}</div></div>`;
   });
-  const tercer = q.tercer
+  const tercer = q.tercer && !tercerSotaFinal
     ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${rondes.length - 1} + ${ambGrups ? "var(--colg)" : "0px"} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
     : '';
   const alt = Math.max(1, rondes[0].partits.length) * 68;

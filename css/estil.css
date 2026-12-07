@@ -712,18 +712,10 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-boto-complet { padding: 9px 18px; border: 1px dashed var(--or); border-radius: 22px; background: transparent; color: var(--or); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
 /* Caselles del partit en joc: només informen (s'omplen amb el marcador en directe) */
 .gols.nomes-lectura { border-color: #3a3a3a; background: #141518; color: var(--text); pointer-events: none; caret-color: transparent; }
-/* Mode TV amb el quadre a la vista: el marcador de dalt es fa petit perquè el quadre ocupi tota la pantalla */
-.tv:has(.tv-panell.on .tv-quadre) { gap: 8px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-hero { padding: 4px 20px 6px; border-radius: 16px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-hero .tv-etq { font-size: 13px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-partit { margin-top: 0; gap: 22px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-eq { font-size: clamp(24px, 2.6vw, 38px); }
-.tv:has(.tv-panell.on .tv-quadre) .tv-marcador { font-size: clamp(32px, 3.6vw, 52px); padding: 0 20px; border-radius: 12px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-vs { font-size: 22px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-sub, .tv:has(.tv-panell.on .tv-quadre) .tv-seguent { margin-top: 2px; font-size: 15px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-campio-nom { font-size: clamp(28px, 3.4vw, 44px); margin-bottom: 4px; }
-.tv:has(.tv-panell.on .tv-quadre) .tv-cap h1 { font-size: 22px; }
+/* Mode TV amb el quadre a la vista: sense títol (ja el diu el botó) i el 3r i 4t sota la final */
 .tv-panell:has(.tv-quadre) { padding: 6px 10px 8px; }
 .tv-panell:has(.tv-quadre) .tv-titol { position: absolute; right: 16px; bottom: 8px; padding: 0; z-index: 1; }
 .tv-panell:has(.tv-quadre) .tv-titol > span:first-child { display: none; }
 .tv-quadre .qd-titol { height: 26px; }
+.qd-ronda.final .qd-cos { position: relative; }
+.qd-tercer.sota-final { position: absolute; left: 14px; right: 14px; top: calc(50% + 62px); width: auto; margin: 0; }
