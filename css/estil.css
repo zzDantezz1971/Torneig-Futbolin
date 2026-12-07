@@ -643,9 +643,15 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-quadre .quadre-scroll { overflow: visible; width: auto; margin: 0; padding: 0; --col: 230px; }
 .tv-quadre .xips, .tv-quadre .ajuda-quadre { display: none; }
 .tv-quadre .qd-nom { white-space: nowrap; }
-.tv-punts { flex: none; display: flex; justify-content: center; gap: 10px; }
-.tv-punts button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 7px; background: #444; cursor: pointer; transition: width .3s, background .3s; }
-.tv-punts button.on { width: 36px; background: var(--or); }
-@media (prefers-reduced-motion: reduce) { .tv-panell { transition: none; transform: none; } }
+.tv-punts { flex: none; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.tv-punts button { position: relative; overflow: hidden; padding: 9px 18px; border: 1px solid #3a3a3a; border-radius: 22px; background: #1b1c1f; color: var(--suau);
+    font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.tv-punts button.on { border-color: var(--or); color: #000; background: #8a6300; }
+.tv-punts button.on::before { content: ''; position: absolute; inset: 0; background: var(--or); transform-origin: left; transform: scaleX(0);
+    animation: omplir-panell var(--temps, 10s) linear var(--retard, 0s) forwards; }
+.tv-punts button.on { isolation: isolate; }
+.tv-punts button.on::before { z-index: -1; }
+@keyframes omplir-panell { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tv-panell { transition: none; transform: none; } .tv-punts button.on::before { animation: none; transform: none; } }
 .tv-marcador { align-items: center; line-height: 1.1; }
 .tv-marcador .dir-gols { font-size: inherit; color: inherit; line-height: inherit; min-width: 0; }

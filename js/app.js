@@ -1037,6 +1037,7 @@ function pantallaJoc() {
 
 const SEGONS_PANELL_TV = 10;
 let rellotgeTV = null;
+let iniciPanellTV = Date.now(); // quan s'ha mostrat el panell actual (per a la barra que es va omplint)
 
 function esModeTV() {
   return !mestre && !!consulta && consulta.origen !== 'historial' && esPantallaAmple();
@@ -1090,17 +1091,18 @@ function panellsTV(c, teGrups, teQuadre) {
   if (c.classificacions.length && !arrencaEliminatoria) {
     c.classificacions.forEach((files, g) => {
       const titol = c.classificacions.length > 1 ? `Classificació · Grup ${LLETRES_GRUP[g]}` : 'Classificació';
+      const curt = c.classificacions.length > 1 ? `📊 Grup ${LLETRES_GRUP[g]}` : '📊 Classificació';
       const linies = files
         .map((f) => {
           const dg = f.golsFavor - f.golsContra;
           return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${f.golsFavor}</td><td>${f.golsContra}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
         })
         .join('');
-      panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`]);
+      panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`, curt]);
     });
   }
   // El quadre només surt quan s'hi arriba (acabada la fase de grups o la lliga).
-  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`]);
+  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`, '🏆 Quadre']);
   const propers = c.cua.filter((p) => p !== c.ara).slice(0, 7);
   if (propers.length) {
     panells.push([
@@ -1108,6 +1110,7 @@ function panellsTV(c, teGrups, teQuadre) {
       `<div class="tv-llista">${propers
         .map((p) => `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span>${p.a ? escapar(c.nom(p.a)) : `<i class="suau">${escapar(p.etiquetaA ?? 'Per decidir')}</i>`}</span><span class="suau">vs</span><span>${p.b ? escapar(c.nom(p.b)) : `<i class="suau">${escapar(p.etiquetaB ?? 'Per decidir')}</i>`}</span></div>`)
         .join('')}</div>`,
+      '⏭️ Propers partits',
     ]);
   }
   const jugats = liniaTemps(c, torneig.config).slice(0, 7);
@@ -1120,6 +1123,7 @@ function panellsTV(c, teGrups, teQuadre) {
           return `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span class="${p.guanyador === p.a ? 'tv-guanya' : ''}">${escapar(c.nom(p.a))}</span><b class="tv-res">${ga} – ${gb}</b><span class="${p.guanyador === p.b ? 'tv-guanya' : ''}">${escapar(c.nom(p.b))}</span></div>`;
         })
         .join('')}</div>`,
+      '📋 Últims resultats',
     ]);
   }
   return panells;
@@ -1143,7 +1147,7 @@ function pantallaTV(c, teGrups, teQuadre) {
           ? `<div class="tv-panells">${panells
               .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span></div><div class="tv-cos">${cos}</div></section>`)
               .join('')}</div>
-            ${panells.length > 1 ? `<div class="tv-punts">${panells.map((_, i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" aria-label="Panell ${i + 1}"></button>`).join('')}</div>` : ''}`
+            ${panells.length > 1 ? `<div class="tv-punts" style="--temps:${SEGONS_PANELL_TV}s">${panells.map(([, , curt], i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" style="--retard:-${Math.min(SEGONS_PANELL_TV, (Date.now() - iniciPanellTV) / 1000).toFixed(2)}s">${escapar(curt)}</button>`).join('')}</div>` : ''}`
           : ''
       }
     </div>`;
@@ -1154,8 +1158,16 @@ function mostrarPanellTV(i) {
   const panells = [...app.querySelectorAll('.tv-panell')];
   if (!panells.length) return;
   ui.panellTV = ((i % panells.length) + panells.length) % panells.length;
+  iniciPanellTV = Date.now();
   panells.forEach((e, j) => e.classList.toggle('on', j === ui.panellTV));
-  app.querySelectorAll('.tv-punts button').forEach((e, j) => e.classList.toggle('on', j === ui.panellTV));
+  app.querySelectorAll('.tv-punts button').forEach((e, j) => {
+    e.style.setProperty('--retard', '0s');
+    e.classList.remove('on');
+    if (j === ui.panellTV) {
+      void e.offsetWidth; // perquè la barra torni a començar
+      e.classList.add('on');
+    }
+  });
 }
 
 /** Cada panell s'amplia o s'encongeix perquè ompli el seu espai sense sobresortir. */
@@ -1178,7 +1190,7 @@ function ajustarTV() {
     const factor = Math.max(0.5, Math.min(2.4, ample / w, alt / h));
     dins.style.zoom = factor.toFixed(3);
   }
-  if (!rellotgeTV) rellotgeTV = setInterval(() => mostrarPanellTV((ui.panellTV ?? 0) + 1), SEGONS_PANELL_TV * 1000);
+  if (!rellotgeTV) rellotgeTV = setInterval(() => Date.now() - iniciPanellTV >= SEGONS_PANELL_TV * 1000 && mostrarPanellTV((ui.panellTV ?? 0) + 1), 250);
 }
 
 /** Tauleta o pantalla gran en horitzontal: es fa servir la disposició a dues columnes. */
