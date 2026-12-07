@@ -710,3 +710,5 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .panells-ample .tv-punts button.on, .tv-punts:not(.gira) button.on { background: var(--or); }
 .panells-ample .tv-punts button.on::before, .tv-punts:not(.gira) button.on::before { display: none; }
 .tv-boto-complet { padding: 9px 18px; border: 1px dashed var(--or); border-radius: 22px; background: transparent; color: var(--or); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+/* Caselles del partit en joc: només informen (s'omplen amb el marcador en directe) */
+.gols.nomes-lectura { border-color: #3a3a3a; background: #141518; color: var(--text); pointer-events: none; caret-color: transparent; }

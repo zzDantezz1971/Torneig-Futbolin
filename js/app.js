@@ -613,7 +613,7 @@ function pintar() {
   if (!ui.oblidarEscrits) {
     for (const e of app.querySelectorAll('.gols')) {
       const valor = escrits.get(`${e.closest('.partit')?.dataset.partit}|${e.dataset.i}|${e.dataset.costat}`);
-      if (valor !== undefined && e.value === '') e.value = valor;
+      if (valor !== undefined && e.value === '' && !e.readOnly) e.value = valor;
     }
   }
   ui.oblidarEscrits = false;
@@ -910,10 +910,13 @@ function targetaPartit(c, p, { movible = false } = {}) {
   if (editable) {
     let files = '';
     const directe = c.ara === p ? directeDe(p) : null;
+    // Al partit que es juga, les caselles només informen: s'omplen amb el marcador en directe (+ i −).
+    // Per corregir un resultat ja desat hi ha «Modificar».
+    const nomesLectura = c.ara === p && !ui.editant.has(p.id);
     for (let i = 0; i < p.millorDe; i++) {
       const [ga, gb] = p.partides[i] ?? directe?.partides[i] ?? ['', ''];
       const camp = (valor, costat) =>
-        `<input class="gols" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" aria-label="Gols">`;
+        `<input class="gols ${nomesLectura ? 'nomes-lectura' : ''}" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" aria-label="Gols" ${nomesLectura ? 'readonly tabindex="-1"' : ''}>`;
       files += `
         <div class="fila-partida" data-fila="${i}">
           <span class="num">${p.millorDe > 1 ? `P${i + 1}${i === 2 ? '<br><small>si cal</small>' : ''}` : ''}</span>
