@@ -633,6 +633,7 @@ function pantallaJoc() {
         <div class="etiqueta-ara">🏆 Campió</div>
         <h2>${escapar(c.nom(c.campio))}</h2>
         <button class="btn btn-principal" data-accio="veure-campio">Veure el podi</button>
+        ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
       </div>`;
   } else {
     destacat = '';
@@ -823,7 +824,7 @@ function pantallaCampio() {
       ${llocs.length ? `<div class="podi">${llocs.join('<br>')}</div>` : ''}
       <div class="botonera">
         <button class="btn btn-secundari" data-accio="veure-torneig">Veure el torneig</button>
-        ${mestre ? '<button class="btn btn-principal" data-accio="nou-torneig">🔄 Nou torneig</button>' : ''}
+        ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-principal" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
       </div>
     </div>`;
 }
@@ -896,6 +897,7 @@ async function modalMenu() {
     ${compartir}
     <div class="botonera" style="flex-direction:column">
       <button class="btn btn-secundari" data-accio="anar-inici">Anar a l'inici</button>
+      <button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>
       <button class="btn btn-secundari" data-accio="nou-torneig">🔄 Nou torneig</button>
     </div>
     <p class="suau" style="font-size:13px">El torneig es desa en aquest dispositiu: si tanques l'app, el pots continuar des de l'inici.</p>`);
@@ -933,6 +935,36 @@ function esborrarTorneigLocal() {
   deixarDeVigilar = null;
   desar(CLAU_TORNEIG, null);
   desar(CLAU_XARXA, null);
+}
+
+/**
+ * Tanca el torneig en aquest dispositiu: si té campió es guarda a l'historial, i en obrir l'app es veu l'inici.
+ * El torneig continua consultable des de l'historial.
+ */
+function finalitzarTorneig() {
+  if (!torneig || !mestre || vistaHistorial || consulta) return false;
+  const acabat = !!calcular(torneig).campio;
+  const pregunta = acabat
+    ? "Vols finalitzar el torneig? Es guardarà a l'historial i l'app tornarà a la pantalla d'inici."
+    : "El torneig encara no té campió. Si el finalitzes, NO es guardarà a l'historial. Vols finalitzar-lo igualment?";
+  if (!confirm(pregunta)) return false;
+  if (acabat) {
+    arxivar(torneig);
+    if (xarxa) {
+      const codi = xarxa.codi;
+      const resum = resumTorneig(torneig);
+      sincro()
+        .then((s) => s.publicarResum(codi, resum))
+        .catch((error) => console.warn("No s'ha pogut guardar a l'historial compartit:", error));
+    }
+  }
+  tancarModal();
+  esborrarTorneigLocal();
+  history.replaceState(null, '', location.pathname);
+  ui.pantalla = 'inici';
+  ui.pestanya = 'partits';
+  ui.equipMarcat = null;
+  window.scrollTo(0, 0);
 }
 
 function nouTorneig() {
@@ -1108,6 +1140,9 @@ const accions = {
   },
   'veure-torneig'() {
     ui.pantalla = 'joc';
+  },
+  finalitzar() {
+    if (finalitzarTorneig() === false) return false;
   },
   'nou-torneig'() {
     tancarModal();
