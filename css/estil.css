@@ -623,7 +623,7 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-titol { color: var(--or); font-weight: 900; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 0 8px; }
 .tv-cos { flex: 1; min-height: 0; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
 .tv-cos > * { width: max-content; min-width: 0; }
-.tv-taula { border-collapse: collapse; width: 860px !important; }
+.tv-taula { border-collapse: collapse; width: 960px !important; }
 .tv-taula th { color: var(--or); font-size: 14px; text-transform: uppercase; text-align: right; padding: 4px 12px; }
 .tv-taula th:nth-child(-n+2) { text-align: left; }
 .tv-taula td { font-size: 22px; text-align: right; padding: 0 12px; height: 46px; border-top: 1px solid #2c2c2c; }

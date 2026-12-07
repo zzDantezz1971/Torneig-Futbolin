@@ -1093,10 +1093,10 @@ function panellsTV(c, teGrups, teQuadre) {
       const linies = files
         .map((f) => {
           const dg = f.golsFavor - f.golsContra;
-          return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
+          return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${f.golsFavor}</td><td>${f.golsContra}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
         })
         .join('');
-      panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`]);
+      panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`]);
     });
   }
   // El quadre només surt quan s'hi arriba (acabada la fase de grups o la lliga).
