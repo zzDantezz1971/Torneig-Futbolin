@@ -8,7 +8,8 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat, quadreEliminatoria } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra } from '../js/domini/torneig.js';
+import { estadistiques } from '../js/domini/estadistiques.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
 const cfg = CONFIG_PER_DEFECTE;
@@ -301,4 +302,33 @@ test('quadre en arbre amb equips que passen directament', () => {
   const q = quadreEliminatoria(calcular(estat));
   assert.equal(q.rondes[0].partits.length, 8);
   assert.equal(q.rondes[0].partits.filter((p) => p.passaDirecte).length, 4);
+});
+
+test('"Jugar ara": el partit avançat passa a ser el que es juga', () => {
+  const format = generarFormats(10).find((f) => f.id === 'g5.5-k8');
+  const estat = crearTorneig({ noms: Array.from({ length: 10 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(2) });
+  const abans = calcular(estat);
+  const cinque = abans.cua[4];
+  const despres = calcular(jugarAra(estat, cinque.id));
+  assert.equal(despres.ara.id, cinque.id);
+  assert.equal(despres.seguent.id, abans.cua[0].id);
+  assert.equal(despres.cua.length, abans.cua.length);
+  // Un cop jugat, el següent torna a ser el de l'ordre normal.
+  const jugat = desarResultat(jugarAra(estat, cinque.id), despres.ara, [[6, 5]]);
+  assert.equal(calcular(jugat).ara.id, abans.cua[0].id);
+});
+
+test('estadístiques de diversos torneigs per nom d\'equip', () => {
+  const format = generarFormats(4).find((f) => f.tipus === 'directa');
+  const noms = ['Alfa', 'Beta', 'Gamma', 'Delta'];
+  const t1 = jugarTot(crearTorneig({ noms, format, millorDe: UN, tercerLloc: false, aleatori: llavor(1), ara: 1000 })).estat;
+  const t2 = jugarTot(crearTorneig({ noms: noms.map((n) => ` ${n.toUpperCase()} `), format, millorDe: UN, tercerLloc: false, aleatori: llavor(5), ara: 2000 })).estat;
+  const est = estadistiques([t1, t2, t1]);
+  assert.equal(est.length, 4);
+  assert.ok(est.every((e) => e.torneigs === 2 && e.palmares.length === 2));
+  assert.equal(est.reduce((s, e) => s + e.titols, 0), 2);
+  assert.equal(est.reduce((s, e) => s + e.jugats, 0), 2 * 3 * 2);
+  assert.ok(est[0].titols >= est[1].titols);
+  const campio = est.find((e) => e.titols > 0);
+  assert.ok(campio.palmares.some((p) => p.resultat === 'Campió'));
 });

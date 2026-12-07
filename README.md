@@ -49,3 +49,12 @@ ser-ne el màster o saber-ne el PIN. Sense connexió es mostren només els torne
 Les pantalles que es queden obertes (tauletes, mòbils de consulta) es recarreguen soles quan hi ha una versió
 nova: cada 2 minuts miren `versio.txt`. **A cada canvi que es publiqui cal pujar `VERSIO_APP`
 (`js/actualitzacio.js`) i posar el mateix text a `versio.txt`**; `npm test` comprova que coincideixen.
+
+## Durant el torneig
+
+- **Marcador en directe**: el màster suma gols amb + i − al partit que es juga; els altres dispositius el veuen al
+  moment. Quan una partida arriba als 11 gols, el resultat passa a les caselles i només cal prémer Desar.
+- **Jugar ara**: el màster pot avançar qualsevol partit de la cua (per exemple, si un equip ha de marxar).
+- La pantalla no s'apaga mentre es veu un torneig en joc.
+- Al final, **Compartir el resultat** crea una imatge amb el podi i el camí del campió.
+- A l'historial, **Estadístiques** de tots els torneigs (títols, finals, % de victòries i palmarès de cada equip).

@@ -168,8 +168,14 @@ export function calcular(estat) {
     campio = classificacions[0][0]?.id ?? null;
   }
 
-  // Partits que es poden jugar ara, en ordre.
-  const perJugar = partits.filter((p) => !p.acabat && !p.passaDirecte);
+  // Partits que es poden jugar ara, en ordre. Els que el màster ha avançat ("Jugar ara") van primer.
+  const prioritat = new Map((estat.prioritat ?? []).map((id, i) => [id, i]));
+  const rang = (p) => (p.a && p.b && prioritat.has(p.id) ? prioritat.get(p.id) : Infinity);
+  const perJugar = partits
+    .filter((p) => !p.acabat && !p.passaDirecte)
+    .map((p, i) => [p, i])
+    .sort(([x, i], [y, j]) => (rang(x) === rang(y) ? i - j : rang(x) < rang(y) ? -1 : 1))
+    .map(([p]) => p);
   const jugables = perJugar.filter((p) => p.a && p.b);
   const durades = tempsRestant(estat, partits);
 
@@ -184,8 +190,14 @@ export function calcular(estat) {
     ara: jugables[0] ?? null,
     seguent: perJugar.find((p) => p !== jugables[0]) ?? null,
     pendents: perJugar.length,
+    cua: perJugar,
     ...durades,
   };
+}
+
+/** El màster avança un partit perquè es jugui ara (els que ja havia avançat queden darrere). */
+export function jugarAra(estat, id) {
+  return { ...estat, prioritat: [id, ...(estat.prioritat ?? []).filter((x) => x !== id && !estat.resultats[x])] };
 }
 
 /** Classificats de cada grup que passen a l'eliminatòria (per marcar-los a la taula). */
@@ -216,6 +228,12 @@ function tempsRestant(estat, partits) {
 /** Historial d'un equip: enfrontaments acabats. */
 export function historial(calcul, id) {
   return calcul.partits.filter((p) => p.acabat && (p.a === id || p.b === id));
+}
+
+/** Partits que ha jugat el campió, en ordre (per compartir el resultat). */
+export function camiDelCampio(calcul) {
+  if (!calcul.campio) return [];
+  return calcul.partits.filter((p) => p.acabat && p.fase !== 'grups' && (p.a === calcul.campio || p.b === calcul.campio));
 }
 
 /** Podi: { campio, segon, tercer } (ids o null). Amb lliga sense final, són els tres primers. */

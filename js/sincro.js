@@ -166,6 +166,13 @@ export async function publicarEnJoc(codi, dades) {
   await set(ref(db, `historial/${codi}`), perEnviar({ ...dades, enCurs: true, actualitzat: Date.now() }));
 }
 
+/** Estat complet d'un torneig (per a les estadístiques). */
+export async function llegirEstat(codi) {
+  const { db } = await ambTempsMaxim(connectar());
+  const snap = await ambTempsMaxim(get(ref(db, `torneigs/${codi}/estat`)));
+  return normalitzarEstat(snap.val());
+}
+
 export async function socMestre(codi) {
   const { db, uid } = await connectar();
   const snap = await ambTempsMaxim(get(ref(db, `torneigs/${codi}/mestre`)));

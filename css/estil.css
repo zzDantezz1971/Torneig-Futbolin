@@ -351,3 +351,34 @@ body.sense-scroll { overflow: hidden; }
     .qd-titol { font-size: 14px; }
     .qd-campio-nom { font-size: 17px; }
 }
+
+/* ---------- Marcador en directe ---------- */
+.directe { margin: 8px 0 12px; padding: 10px; border-radius: 12px; background: #15161a; border: 1px solid #333; text-align: center; }
+.directe.en-marxa { border-color: var(--vermell); box-shadow: 0 0 0 1px rgba(244, 67, 54, 0.4); }
+.dir-titol { font-size: 13px; font-weight: 900; text-transform: uppercase; color: var(--suau); letter-spacing: 0.5px; margin-bottom: 6px; }
+.directe.en-marxa .dir-titol { color: var(--vermell); }
+.punt-viu { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--vermell); margin-right: 4px; animation: parpelleig 1.2s infinite; vertical-align: 1px; }
+@keyframes parpelleig { 50% { opacity: 0.2; } }
+.dir-marcador { display: flex; align-items: flex-start; justify-content: center; gap: 10px; }
+.dir-sep { align-self: flex-start; margin-top: 6px; }
+.dir-equip { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+.dir-botons { display: flex; align-items: center; gap: 10px; }
+.dir-gols { min-width: 62px; font-size: 54px; font-weight: 900; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.dir-sep { font-size: 40px; color: var(--or); font-weight: 900; }
+.dir-boto {
+    width: 48px; height: 48px; border-radius: 50%; border: 2px solid #555; background: #222; color: var(--text);
+    font-size: 28px; font-weight: 900; line-height: 1; cursor: pointer; font-family: inherit; touch-action: manipulation;
+}
+.dir-boto.mes { width: 58px; height: 58px; border-color: var(--or); background: var(--or); color: #111; font-size: 34px; }
+.dir-boto:disabled { opacity: 0.3; cursor: default; }
+.dir-anteriors { margin-top: 8px; font-size: 14px; color: var(--suau); }
+
+
+/* ---------- Estadístiques ---------- */
+.taula-estadistiques tbody tr { cursor: pointer; }
+.taula-estadistiques td.equip { text-align: left; font-weight: 700; }
+.or { color: var(--or); }
+.fitxa-xifres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; color: var(--suau); font-size: 12px; text-transform: uppercase; }
+.fitxa-xifres b { display: block; font-size: 26px; color: var(--or); }
+
+.boto-installar { display: block; margin: 10px auto 0; }

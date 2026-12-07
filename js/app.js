@@ -5,7 +5,9 @@ import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
 import { vigilarActualitzacions } from './actualitzacio.js';
-import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, jugarAra, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { estadistiques } from './domini/estadistiques.js';
+import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
 const CLAU_ESBORRANY = 'torneig-futboli-esborrany';
@@ -185,7 +187,86 @@ function pantallaHistorial() {
     ${estat !== 'carregant' && !llista.length ? '<div class="caixa centre suau">Encara no hi ha cap torneig acabat.</div>' : ''}
     <div class="barra-inferior">
       <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
+      ${llista.length ? '<button class="btn btn-principal" data-accio="anar-estadistiques">📊 Estadístiques</button>' : ''}
     </div>`;
+}
+
+// ---------- Estadístiques ----------
+
+/** Llegeix tots els torneigs acabats (complets) i en calcula les estadístiques. */
+async function carregarEstadistiques() {
+  ui.estadistiques = { estat: 'carregant', llista: ui.estadistiques?.llista ?? [] };
+  const estats = [...carregarHistorial()];
+  let parcial = false;
+  try {
+    const s = await sincro();
+    const resums = await s.llegirHistorial();
+    const locals = new Set(estats.map((t) => t.codi).filter(Boolean));
+    const remots = await Promise.all(
+      resums.filter((r) => !locals.has(r.codi)).map((r) => s.llegirEstat(r.codi).catch(() => ((parcial = true), null))),
+    );
+    estats.push(...remots.filter(Boolean));
+  } catch {
+    parcial = true;
+  }
+  ui.estadistiques = { estat: parcial ? 'parcial' : 'ok', llista: estadistiques(estats) };
+  if (ui.pantalla === 'estadistiques') pintar();
+}
+
+function pantallaEstadistiques() {
+  const e = ui.estadistiques ?? { estat: 'carregant', llista: [] };
+  let avis = '';
+  if (e.estat === 'carregant') avis = '<p class="suau centre">Carregant tots els torneigs…</p>';
+  else if (e.estat === 'parcial') avis = '<p class="avis centre">Sense connexió: només es compten els torneigs guardats en aquest dispositiu.</p>';
+  const files = e.llista
+    .map(
+      (f, i) => `
+      <tr data-accio="fitxa-equip" data-i="${i}">
+        <td>${i + 1}</td>
+        <td class="equip">${escapar(f.nom)}</td>
+        <td>${f.titols ? `<b class="or">${f.titols}</b>` : '0'}</td>
+        <td>${f.finals}</td>
+        <td>${f.torneigs}</td>
+        <td>${f.jugats}</td>
+        <td>${f.percentatge}%</td>
+      </tr>`,
+    )
+    .join('');
+  return `
+    <h1 class="titol">📊 Estadístiques</h1>
+    ${avis}
+    ${
+      e.llista.length
+        ? `<div class="taula-grup taula-estadistiques">
+            <table>
+              <thead><tr><th>#</th><th style="text-align:left">Equip</th><th title="Títols">🏆</th><th>Finals</th><th>Torn.</th><th>PJ</th><th>% vict.</th></tr></thead>
+              <tbody>${files}</tbody>
+            </table>
+          </div>
+          <p class="suau" style="font-size:13px">Toca un equip per veure'n el palmarès. Els equips es reconeixen pel nom: cal escriure'l igual a cada torneig.</p>`
+        : e.estat === 'carregant'
+          ? ''
+          : '<div class="caixa centre suau">Encara no hi ha cap torneig acabat.</div>'
+    }
+    <div class="barra-inferior">
+      <button class="btn btn-secundari" data-accio="anar-historial">← Historial</button>
+    </div>`;
+}
+
+function modalFitxaEquip(f) {
+  const icona = { Campió: '🏆', Finalista: '🥈', '3r lloc': '🥉' };
+  obrirModal(`
+    <h2>${escapar(f.nom)}</h2>
+    <div class="fitxa-xifres">
+      <div><b>${f.titols}</b>títols</div>
+      <div><b>${f.finals}</b>finals</div>
+      <div><b>${f.podis}</b>podis</div>
+      <div><b>${f.torneigs}</b>torneigs</div>
+    </div>
+    <p class="suau centre" style="margin:6px 0 12px">${f.guanyats} guanyats · ${f.perduts} perduts (${f.percentatge}%) · gols ${f.golsFavor}-${f.golsContra}</p>
+    <ul class="llista-historial">
+      ${f.palmares.map((p) => `<li><span>${escapar(p.torneig)}<br><small class="suau">${dataCurta(p.creat)}</small></span><span>${icona[p.resultat] ?? ''} ${escapar(p.resultat)}</span></li>`).join('')}
+    </ul>`);
 }
 
 function obrirHistorial(id) {
@@ -408,15 +489,71 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
+// ---------- Pantalla sempre encesa (mentre es veu un torneig en joc) ----------
+
+let bloqueigPantalla = null;
+
+async function mantenirPantallaEncesa() {
+  const cal = ui.pantalla === 'joc' && torneig && document.visibilityState === 'visible' && !calcular(torneig).campio;
+  try {
+    if (cal && !bloqueigPantalla && navigator.wakeLock) {
+      bloqueigPantalla = await navigator.wakeLock.request('screen');
+      bloqueigPantalla.addEventListener('release', () => (bloqueigPantalla = null));
+    } else if (!cal && bloqueigPantalla) {
+      await bloqueigPantalla.release();
+      bloqueigPantalla = null;
+    }
+  } catch {
+    bloqueigPantalla = null; // el navegador no ho permet ara (per exemple, sense bateria)
+  }
+}
+// En tornar a l'app el navegador allibera el bloqueig: es torna a demanar.
+document.addEventListener('visibilitychange', () => mantenirPantallaEncesa());
+
+// ---------- Instal·lar com a app ----------
+
+let promptInstallacio = null;
+const esApp = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  promptInstallacio = ev;
+  if (ui.pantalla === 'inici') pintar();
+});
+window.addEventListener('appinstalled', () => {
+  promptInstallacio = null;
+  if (ui.pantalla === 'inici') pintar();
+});
+
+function botoInstallar() {
+  if (esApp()) return '';
+  if (promptInstallacio || esIOS()) return '<button class="btn-text boto-installar" data-accio="installar">📲 Instal·lar l\'app en aquest dispositiu</button>';
+  return '';
+}
+
 function pintar() {
   // Es manté on s'havia desplaçat el quadre (es torna a pintar quan arriben resultats).
   const scrolls = [...app.querySelectorAll('.quadre-scroll')].map((e) => [e.scrollLeft, e.scrollTop]);
   const complet = app.querySelector('.quadre-complet');
   const scrollComplet = complet ? [complet.scrollLeft, complet.scrollTop] : null;
+  // Es conserva el que s'ha escrit a les caselles de gols i encara no s'ha desat.
+  const escrits = new Map(
+    [...app.querySelectorAll('.gols')]
+      .filter((e) => e.value !== '')
+      .map((e) => [`${e.closest('.partit')?.dataset.partit}|${e.dataset.i}|${e.dataset.costat}`, e.value]),
+  );
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
-  const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
+  const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, estadistiques: pantallaEstadistiques, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
   app.querySelectorAll('.quadre-scroll').forEach((e, i) => scrolls[i] && ([e.scrollLeft, e.scrollTop] = scrolls[i]));
+  if (!ui.oblidarEscrits) {
+    for (const e of app.querySelectorAll('.gols')) {
+      const valor = escrits.get(`${e.closest('.partit')?.dataset.partit}|${e.dataset.i}|${e.dataset.costat}`);
+      if (valor !== undefined && e.value === '') e.value = valor;
+    }
+  }
+  ui.oblidarEscrits = false;
+  mantenirPantallaEncesa();
   const nouComplet = app.querySelector('.quadre-complet');
   if (nouComplet && scrollComplet) [nouComplet.scrollLeft, nouComplet.scrollTop] = scrollComplet;
   if (!nouComplet && ui.quadreComplet && ui.pantalla !== 'joc') tancarQuadreComplet();
@@ -458,6 +595,7 @@ function pantallaInici() {
         ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
         ${botonsSeguir(!potCrear() && !torneig)}
         <button class="btn btn-secundari" data-accio="anar-historial">📜 Historial</button>
+        ${botoInstallar()}
         ${potCrear() ? '' : `<p class="suau nota-consulta">${enJoc?.estat === 'ok' && !botonsSeguir(false) ? 'Ara no hi ha cap torneig en joc.<br>' : ''}📱 Aquest dispositiu és de consulta: els torneigs es creen des del dispositiu màster.</p>`}
       </div>
     </div>`;
@@ -613,6 +751,45 @@ function marcador(p) {
   return `${p.resum.guanyadesA}-${p.resum.guanyadesB}`;
 }
 
+// ---------- Marcador en directe ----------
+// torneig.enDirecte = { id, partides: [[a, b], ...] acabades, a, b }: gols de la partida que s'està jugant.
+
+function directeDe(p) {
+  const d = torneig?.enDirecte;
+  return d && d.id === p.id && !p.acabat ? { partides: d.partides ?? [], a: d.a ?? 0, b: d.b ?? 0 } : null;
+}
+
+function blocDirecte(c, p) {
+  const d = directeDe(p) ?? { partides: [], a: 0, b: 0 };
+  const resum = resumEnfrontament(d.partides, p.millorDe);
+  const acabat = !!resum.guanyador;
+  const numPartida = d.partides.length + 1;
+  const titol = acabat
+    ? `Enfrontament acabat${mestre ? ': prem Desar' : ''}`
+    : p.millorDe > 1
+      ? `Partida ${numPartida} · ${resum.guanyadesA}-${resum.guanyadesB}`
+      : '';
+  const gols = (costat, valor) =>
+    mestre
+      ? `<div class="dir-equip">
+          <span class="dir-gols">${valor}</span>
+          <div class="dir-botons">
+            <button class="dir-boto" data-accio="gol" data-costat="${costat}" data-dir="-1" ${acabat ? 'disabled' : ''} aria-label="Treure gol">−</button>
+            <button class="dir-boto mes" data-accio="gol" data-costat="${costat}" data-dir="1" ${acabat || d.a + d.b >= GOLS_PARTIDA ? 'disabled' : ''} aria-label="Gol">+</button>
+          </div>
+        </div>`
+      : `<div class="dir-equip"><span class="dir-gols">${valor}</span></div>`;
+  const anteriors = d.partides.length ? `<div class="dir-anteriors">${d.partides.map(([a, b], i) => `P${i + 1}: ${a}-${b}`).join(' · ')}</div>` : '';
+  const enMarxa = d.a + d.b > 0 || d.partides.length;
+  if (!mestre && !enMarxa) return '';
+  return `
+    <div class="directe ${enMarxa ? 'en-marxa' : ''}">
+      <div class="dir-titol">${enMarxa ? '<span class="punt-viu"></span> En directe' : '⚽ Marcador'}${titol ? ` · ${titol}` : ''}</div>
+      ${acabat ? '' : `<div class="dir-marcador">${gols('a', d.a)}<span class="dir-sep">–</span>${gols('b', d.b)}</div>`}
+      ${anteriors}
+    </div>`;
+}
+
 function targetaPartit(c, p) {
   const costat = (id, etiqueta) =>
     id
@@ -622,8 +799,9 @@ function targetaPartit(c, p) {
   let cos = '';
   if (editable) {
     let files = '';
+    const directe = c.ara === p ? directeDe(p) : null;
     for (let i = 0; i < p.millorDe; i++) {
-      const [ga, gb] = p.partides[i] ?? ['', ''];
+      const [ga, gb] = p.partides[i] ?? directe?.partides[i] ?? ['', ''];
       const camp = (valor, costat) =>
         `<input class="gols" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" aria-label="Gols">`;
       files += `
@@ -633,14 +811,17 @@ function targetaPartit(c, p) {
         </div>`;
     }
     cos = `
+      ${c.ara === p && !ui.editant.has(p.id) ? blocDirecte(c, p) : ''}
       <div class="files-partides">${files}</div>
       <div class="error"></div>
       <div class="partit-botons">
         ${ui.editant.has(p.id) ? '<button class="btn btn-secundari btn-petit" data-accio="cancellar">Cancel·lar</button>' : ''}
+        ${!p.acabat && c.ara !== p ? '<button class="btn btn-secundari btn-petit" data-accio="jugar-ara">⏫ Jugar ara</button>' : ''}
         <button class="btn btn-principal btn-petit" data-accio="desar-partit">✔ Desar</button>
       </div>
       ${p.partides.length ? '<div class="partit-accions"><button class="btn-text" data-accio="esborrar">Esborrar resultat</button></div>' : ''}`;
   } else {
+    if (c.ara === p) cos += blocDirecte(c, p);
     if (p.millorDe > 1 && p.partides.length) {
       cos += `<div class="detall-partides">${p.partides.map(([a, b]) => `${a}-${b}`).join(' · ')}</div>`;
     }
@@ -697,7 +878,7 @@ function pantallaJoc() {
 
   let contingut = '';
   if (ui.pestanya === 'partits') {
-    const pendents = c.partits.filter((p) => !p.acabat && p !== c.ara);
+    const pendents = c.cua.filter((p) => p !== c.ara);
     contingut = pendents.length
       ? `<div class="titol-fase">Propers partits</div>${pendents.map((p) => targetaPartit(c, p)).join('')}`
       : '<p class="suau centre">No queda cap altre partit per jugar.</p>';
@@ -929,8 +1110,9 @@ function pantallaCampio() {
       <div class="nom-campio">${escapar(c.nom(c.campio))}</div>
       ${llocs.length ? `<div class="podi">${llocs.join('<br>')}</div>` : ''}
       <div class="botonera">
+        <button class="btn btn-principal" data-accio="compartir-resultat">📤 Compartir el resultat</button>
         <button class="btn btn-secundari" data-accio="veure-torneig">Veure el torneig</button>
-        ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-principal" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
+        ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
       </div>
     </div>`;
 }
@@ -1186,6 +1368,16 @@ const accions = {
     carregarHistorialXarxa();
     window.scrollTo(0, 0);
   },
+  'anar-estadistiques'() {
+    ui.pantalla = 'estadistiques';
+    carregarEstadistiques();
+    window.scrollTo(0, 0);
+  },
+  'fitxa-equip'(el) {
+    const f = ui.estadistiques?.llista[Number(el.dataset.i)];
+    if (f) modalFitxaEquip(f);
+    return false;
+  },
   'obrir-historial'(el) {
     if (el.dataset.codi) {
       entrarConsulta(el.dataset.codi, 'historial');
@@ -1298,6 +1490,89 @@ const accions = {
   'quadre-des'(el) {
     ui.quadreDes = el.dataset.fase || null;
   },
+  gol(el) {
+    if (!mestre || !torneig) return false;
+    const c = calcular(torneig);
+    const p = c.ara;
+    if (!p) return false;
+    const d = directeDe(p) ?? { partides: [], a: 0, b: 0 };
+    const costat = el.dataset.costat;
+    const dir = Number(el.dataset.dir);
+    let { partides, a, b } = { partides: [...d.partides], a: d.a, b: d.b };
+    if (dir > 0) {
+      if (a + b >= GOLS_PARTIDA || resumEnfrontament(partides, p.millorDe).guanyador) return false;
+      if (costat === 'a') a++;
+      else b++;
+      if (a + b === GOLS_PARTIDA) {
+        partides.push([a, b]);
+        a = 0;
+        b = 0;
+        so('audio-pas');
+      }
+    } else {
+      // A zero, es torna a obrir l'última partida acabada (per desfer un gol de més).
+      if (a === 0 && b === 0 && partides.length) [a, b] = partides.pop();
+      if (costat === 'a' && a > 0) a--;
+      else if (costat === 'b' && b > 0) b--;
+      else return false;
+    }
+    torneig = { ...torneig, enDirecte: { id: p.id, partides, a, b } };
+    desarTorneig();
+  },
+  async 'jugar-ara'(el) {
+    const id = el.closest('.partit').dataset.partit;
+    const c = calcular(torneig);
+    const d = c.ara ? directeDe(c.ara) : null;
+    if (d && (d.a + d.b > 0 || d.partides.length)) {
+      const ok = await confirmar("El partit que s'està jugant ara té el marcador en marxa i es perdrà.", { icona: '⏫', titol: 'Jugar aquest partit ara?', acceptar: 'Jugar-lo ara', perill: true });
+      if (!ok) return false;
+    }
+    torneig = { ...jugarAra(torneig, id), enDirecte: null };
+    desarTorneig();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  async 'compartir-resultat'(el) {
+    if (!torneig) return false;
+    const c = calcular(torneig);
+    if (!c.campio) return false;
+    const p = podi(c);
+    const resultat = (x) => {
+      const [a, b] = x.millorDe === 1 ? x.partides[0] : [x.resum.guanyadesA, x.resum.guanyadesB];
+      return x.a === c.campio ? `${a}-${b}` : `${b}-${a}`;
+    };
+    const dades = {
+      nom: nomTorneig(torneig),
+      data: dataCurta(torneig.creat),
+      equips: torneig.equips.length,
+      campio: c.nom(p.campio),
+      segon: c.nom(p.segon),
+      tercer: c.nom(p.tercer),
+      cami: camiDelCampio(c).map((x) => ({ fase: NOM_FASE[x.fase] ?? x.fase, rival: c.nom(x.a === c.campio ? x.b : x.a), resultat: resultat(x) })),
+    };
+    el.disabled = true;
+    try {
+      const { imatgeResultat, compartirImatge } = await import('./compartir.js');
+      const imatge = await imatgeResultat(dades);
+      const nomFitxer = `${dades.nom.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'torneig'}.png`;
+      const com = await compartirImatge(imatge, nomFitxer, dades.nom);
+      if (com === 'descarregat') avisar("S'ha descarregat la imatge del resultat.", { icona: '🖼️' });
+    } catch (error) {
+      console.warn(error);
+      avisar("No s'ha pogut crear la imatge.", { icona: '⚠️' });
+    } finally {
+      el.disabled = false;
+    }
+    return false;
+  },
+  async installar() {
+    if (promptInstallacio) {
+      promptInstallacio.prompt();
+      await promptInstallacio.userChoice.catch(() => {});
+      promptInstallacio = null;
+    } else {
+      await avisar("A l'iPhone o l'iPad: obre aquesta pàgina amb Safari, toca el botó Compartir (el quadrat amb la fletxa) i tria «Afegir a la pantalla d'inici».", { icona: '📲', titol: "Instal·lar l'app" });
+    }
+  },
   'marcar-equip'(el) {
     ui.equipMarcat = ui.equipMarcat === el.dataset.equip ? null : el.dataset.equip;
   },
@@ -1332,6 +1607,7 @@ const accions = {
     if (!p) return false;
     const text = `${abans.nom(p.a)} – ${abans.nom(p.b)}. El partit tornarà a la llista per jugar.`;
     if (!(await confirmar(text, { icona: '🗑', titol: 'Esborrar el resultat', acceptar: 'Esborrar', perill: true }))) return false;
+    ui.oblidarEscrits = true;
     return aplicarResultat(abans, p, []);
   },
   'desar-partit'(el) {
@@ -1341,6 +1617,7 @@ const accions = {
     ui.editant.add(el.closest('.partit').dataset.partit);
   },
   cancellar(el) {
+    ui.oblidarEscrits = true;
     ui.editant.delete(el.closest('.partit').dataset.partit);
   },
 
@@ -1431,6 +1708,7 @@ async function aplicarResultat(abans, p, partides) {
     return false;
   }
   torneig = nou;
+  if (torneig.enDirecte?.id === p.id) torneig = { ...torneig, enDirecte: null };
   ui.editant.delete(p.id);
   desarTorneig();
   comprovarCampio();
