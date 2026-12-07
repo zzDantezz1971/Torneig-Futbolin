@@ -1198,6 +1198,8 @@ function mostrarPanellTV(i) {
       e.classList.add('on');
     }
   });
+  // El marcador de dalt canvia de mida segons el panell: cal tornar a encaixar-ho tot.
+  if (app.querySelector('.tv')) requestAnimationFrame(ajustarTV);
 }
 
 /** Cada panell s'amplia o s'encongeix perquè ompli el seu espai sense sobresortir. */
@@ -1214,6 +1216,8 @@ function ajustarTV() {
     dins.style.zoom = '';
     // Quadre: les columnes s'eixamplen perquè cap nom no se surti de la seva casella.
     const scroll = dins.querySelector('.quadre-scroll');
+    const arbreEl = dins.querySelector('.quadre-arbre');
+    arbreEl?.style.removeProperty('min-height');
     if (scroll) {
       scroll.style.removeProperty('--col');
       scroll.style.removeProperty('--colg');
@@ -1225,8 +1229,8 @@ function ajustarTV() {
         else falta = Math.max(falta, f);
       }
       const estil = getComputedStyle(scroll);
-      if (falta > 0) scroll.style.setProperty('--col', `${parseFloat(estil.getPropertyValue('--col')) + falta + 4}px`);
-      if (faltaGrups > 0) scroll.style.setProperty('--colg', `${parseFloat(estil.getPropertyValue('--colg')) + faltaGrups + 4}px`);
+      if (falta > 0) scroll.style.setProperty('--col', `${parseFloat(estil.getPropertyValue('--col')) + falta + 10}px`);
+      if (faltaGrups > 0) scroll.style.setProperty('--colg', `${parseFloat(estil.getPropertyValue('--colg')) + faltaGrups + 10}px`);
     }
     const ample = cos.clientWidth;
     const alt = cos.clientHeight;
@@ -1234,6 +1238,9 @@ function ajustarTV() {
     const h = dins.scrollHeight;
     if (!w || !h) continue;
     const factor = Math.max(0.5, Math.min(2.4, ample / w, alt / h));
+    // Si al quadre li sobra alçada, l'arbre s'estira perquè ocupi tot el panell.
+    const sobraAlt = alt / factor - h;
+    if (arbreEl && sobraAlt > 8) arbreEl.style.minHeight = `${arbreEl.getBoundingClientRect().height + sobraAlt - 4}px`;
     dins.style.zoom = factor.toFixed(3);
   }
   if (!esModeTV() || !app.querySelector('.tv-punts.gira')) {

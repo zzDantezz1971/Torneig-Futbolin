@@ -672,8 +672,8 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-taula td:nth-child(2)::after { content: ' ›'; color: var(--suau); font-weight: 400; }
 .tv-quadre .qd-fila { font-size: 17px; min-height: 34px; }
 .tv-quadre .qd-fila-grup { font-size: 16px; min-height: 30px; }
-.tv-quadre .qd-xifra { width: 34px; }
-.tv-quadre .quadre-scroll { --col: 250px; --colg: 500px; }
+.tv-quadre .qd-xifra { width: 31px; }
+.tv-quadre .quadre-scroll { --col: 180px; --colg: 380px; }
 .tv-quadre .qd-cos-grups { gap: 6px; }
 .tv-quadre .qd-titol { height: 30px; }
 /* Fitxa d'equip */
@@ -712,3 +712,18 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-boto-complet { padding: 9px 18px; border: 1px dashed var(--or); border-radius: 22px; background: transparent; color: var(--or); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
 /* Caselles del partit en joc: només informen (s'omplen amb el marcador en directe) */
 .gols.nomes-lectura { border-color: #3a3a3a; background: #141518; color: var(--text); pointer-events: none; caret-color: transparent; }
+/* Mode TV amb el quadre a la vista: el marcador de dalt es fa petit perquè el quadre ocupi tota la pantalla */
+.tv:has(.tv-panell.on .tv-quadre) { gap: 8px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-hero { padding: 4px 20px 6px; border-radius: 16px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-hero .tv-etq { font-size: 13px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-partit { margin-top: 0; gap: 22px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-eq { font-size: clamp(24px, 2.6vw, 38px); }
+.tv:has(.tv-panell.on .tv-quadre) .tv-marcador { font-size: clamp(32px, 3.6vw, 52px); padding: 0 20px; border-radius: 12px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-vs { font-size: 22px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-sub, .tv:has(.tv-panell.on .tv-quadre) .tv-seguent { margin-top: 2px; font-size: 15px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-campio-nom { font-size: clamp(28px, 3.4vw, 44px); margin-bottom: 4px; }
+.tv:has(.tv-panell.on .tv-quadre) .tv-cap h1 { font-size: 22px; }
+.tv-panell:has(.tv-quadre) { padding: 6px 10px 8px; }
+.tv-panell:has(.tv-quadre) .tv-titol { position: absolute; right: 16px; bottom: 8px; padding: 0; z-index: 1; }
+.tv-panell:has(.tv-quadre) .tv-titol > span:first-child { display: none; }
+.tv-quadre .qd-titol { height: 26px; }
