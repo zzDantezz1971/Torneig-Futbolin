@@ -59,6 +59,7 @@ const ui = {
   editant: new Set(), // partits jugats que s'estan modificant
   equipMarcat: null, // equip del qual es ressegueix el camí al quadre
   quadreComplet: false,
+  quadreDes: null, // ronda des de la qual es veu l'arbre (null: tot)
   campioMostrat: undefined,
 };
 
@@ -739,11 +740,28 @@ function caixaArbre(c, p) {
     </div>`;
 }
 
+const NOM_CURT_FASE = { vuitens: 'Vuitens', quarts: 'Quarts', semis: 'Semis', final: 'Final' };
+
+/** Botons per triar des de quina ronda es veu l'arbre (per defecte, tot). */
+function triaRondes(totes, des) {
+  if (totes.length < 2) return '';
+  const boto = (fase, text) =>
+    `<button class="xip ${des === fase ? 'activa' : ''}" data-accio="quadre-des" data-fase="${fase ?? ''}">${text}</button>`;
+  return `<div class="xips">${boto(null, 'Tot')}${totes
+    .slice(1)
+    .map((r) => boto(r.fase, `${r.fase === 'final' ? '' : 'Des de '}${NOM_CURT_FASE[r.fase] ?? r.fase}`))
+    .join('')}</div>`;
+}
+
 function arbre(c) {
   const q = quadreEliminatoria(c);
   if (!q.rondes.length) return '';
-  const columnes = q.rondes.map((ronda, r) => {
-    const final = r === q.rondes.length - 1;
+  const totes = q.rondes;
+  const inici = Math.max(0, totes.findIndex((r) => r.fase === ui.quadreDes));
+  if (inici === 0) ui.quadreDes = null;
+  const rondes = totes.slice(inici);
+  const columnes = rondes.map((ronda, r) => {
+    const final = r === rondes.length - 1;
     let cos;
     if (final) {
       cos = `<div class="qd-parella sola"><div class="qd-casella">${caixaArbre(c, ronda.partits[0])}</div></div>`;
@@ -763,10 +781,11 @@ function arbre(c) {
     ? `<div class="qd-campio-nom ${q.campio === ui.equipMarcat ? 'marcat' : ''}" data-accio="marcar-equip" data-equip="${q.campio}">🏆<br>${escapar(c.nom(q.campio))}</div>`
     : '<div class="qd-campio-nom buit">🏆<br>?</div>';
   const tercer = q.tercer
-    ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${q.rondes.length - 1} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
+    ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${rondes.length - 1} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
     : '';
-  const alt = Math.max(1, q.rondes[0].partits.length) * 68;
+  const alt = Math.max(1, rondes[0].partits.length) * 68;
   return `
+    ${triaRondes(totes, ui.quadreDes)}
     <div class="quadre-scroll">
       <div class="quadre-arbre" style="--alt:${alt}px">
         ${columnes.join('')}
@@ -1172,6 +1191,9 @@ const accions = {
   },
   pestanya(el) {
     ui.pestanya = el.dataset.pestanya;
+  },
+  'quadre-des'(el) {
+    ui.quadreDes = el.dataset.fase || null;
   },
   'marcar-equip'(el) {
     ui.equipMarcat = ui.equipMarcat === el.dataset.equip ? null : el.dataset.equip;

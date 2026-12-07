@@ -315,3 +315,9 @@ body.sense-scroll { overflow: hidden; }
 .caixa-pin { margin-top: 14px; padding: 10px 12px; border: 1px solid #333; border-radius: 10px; background: #1b1c1f; }
 .fila-pin { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; color: var(--suau); font-size: 15px; }
 .fila-pin .pin { min-width: 64px; display: inline-block; }
+.xips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0 0 10px; }
+.xip {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid #444; background: #1b1c1f; color: var(--suau);
+    font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; font-family: inherit;
+}
+.xip.activa { background: var(--or); border-color: var(--or); color: #111; }
