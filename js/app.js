@@ -419,7 +419,6 @@ function entrarConsulta(codi, origen = null) {
             const campio = calcular(estat).campio;
             if (ui.campioMostrat !== undefined && campio && campio !== ui.campioMostrat) {
               ui.pantalla = 'campio';
-              so('audio-campio');
             }
             ui.campioMostrat = campio;
           }
@@ -469,13 +468,6 @@ function indicadorXarxa() {
 
 function desarEsborrany() {
   desar(CLAU_ESBORRANY, esborrany);
-}
-
-function so(id) {
-  const audio = document.getElementById(id);
-  if (!audio) return;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
 }
 
 // ---------- Pintar ----------
@@ -1444,7 +1436,6 @@ function comprovarCampio() {
     torneig = { ...torneig, campioVist: c.campio };
     desarTorneig();
     ui.pantalla = 'campio';
-    so('audio-campio');
   }
 }
 
@@ -1658,7 +1649,6 @@ const accions = {
       config: esborrany.config,
     });
     desarTorneig();
-    so('audio-pas');
     ui.pantalla = 'joc';
     ui.pestanya = 'partits';
     window.scrollTo(0, 0);
@@ -1692,7 +1682,6 @@ const accions = {
         partides.push([a, b]);
         a = 0;
         b = 0;
-        so('audio-pas');
       }
     } else {
       // A zero, es torna a obrir l'última partida acabada (per desfer un gol de més).
