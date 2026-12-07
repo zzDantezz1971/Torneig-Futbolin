@@ -14,12 +14,13 @@ export const VERSIO = 2;
 export const LLETRES_GRUP = 'ABCDEFGH';
 
 /** Crea un torneig nou. El sorteig dels equips es fa aquí. */
-export function crearTorneig({ noms, format, millorDe, tercerLloc, config = CONFIG_PER_DEFECTE, aleatori = Math.random, ara = Date.now() }) {
+export function crearTorneig({ nom = '', noms, format, millorDe, tercerLloc, config = CONFIG_PER_DEFECTE, aleatori = Math.random, ara = Date.now() }) {
   const equips = noms.map((nom, i) => ({ id: `e${i + 1}`, nom }));
   const sorteig = barrejar(equips.map((e) => e.id), aleatori);
   const estat = {
     versio: VERSIO,
     creat: ara,
+    nom: String(nom).trim().slice(0, 60),
     inici: null,
     config: { ...config },
     format,

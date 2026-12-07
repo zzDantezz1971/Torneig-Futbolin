@@ -213,3 +213,13 @@ tr.classificat td { color: var(--verd); }
 .codi-gran { font-size: 40px; font-weight: 900; color: var(--or); letter-spacing: 8px; }
 .enllac-text { font-size: 12px; color: var(--suau); overflow-wrap: anywhere; margin: 4px 0 12px; }
 .pin { color: var(--or); font-size: 18px; letter-spacing: 3px; }
+
+/* Nom del torneig */
+.etiqueta-camp { display: block; color: var(--or); font-weight: bold; font-size: 14px; text-transform: uppercase; margin: 4px 0 6px; }
+.etiqueta-camp + textarea { margin-bottom: 0; }
+.camp-text {
+    width: 100%; padding: 12px 14px; margin-bottom: 16px; background: rgba(0,0,0,0.65);
+    border: 2px solid #555; color: #fff; border-radius: 10px; font-size: 20px; font-weight: bold; font-family: inherit;
+}
+.nom-torneig-campio { color: var(--suau); font-size: 18px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.capcalera .format { font-size: 22px; }

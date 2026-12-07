@@ -2,7 +2,7 @@
 
 import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from './domini/util.js';
 import { CONFIG_PER_DEFECTE } from './domini/temps.js';
-import { opcions, generarFormats, fasesDelFormat, teTercerLloc, descriure, NOM_FASE } from './domini/formats.js';
+import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { validarPartida } from './domini/partides.js';
 import { crearTorneig, calcular, desarResultat, historial, idsClassificats, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 
@@ -30,12 +30,17 @@ let mestre = true;
 // Mode consulta: { codi, estat: 'connectant' | 'ok' | 'no-trobat' | 'error', aturar }
 let consulta = null;
 
+function nomTorneig(t) {
+  return t?.nom || 'Torneig de futbolí';
+}
+
 function carregarTorneigLocal() {
   const t = carregar(CLAU_TORNEIG);
   return t?.versio === VERSIO ? t : null;
 }
 
 let esborrany = {
+  nom: '',
   text: '',
   config: { ...CONFIG_PER_DEFECTE },
   millorDe: Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, 1])),
@@ -223,7 +228,7 @@ function pantallaInici() {
     <div class="inici">
       <div class="caixa">
         <h1>⚽ Torneig de Futbolí</h1>
-        ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar el torneig</button>` : ''}
+        ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar: ${escapar(nomTorneig(torneig))}</button>` : ''}
         <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
         <button class="btn btn-secundari" data-accio="anar-seguir">👀 Seguir un torneig</button>
       </div>
@@ -264,6 +269,9 @@ function pantallaInscripcions() {
   return `
     <h1 class="titol">Inscripcions</h1>
     <div class="caixa">
+      <label class="etiqueta-camp" for="nom-torneig">Nom del torneig</label>
+      <input id="nom-torneig" class="camp-text" maxlength="60" autocomplete="off" autocapitalize="sentences" placeholder="Per exemple: Torneig de Nadal" value="${escapar(esborrany.nom)}">
+      <label class="etiqueta-camp" for="equips">Equips</label>
       <textarea id="equips" placeholder="Escriu un equip per línia…" autocomplete="off" autocapitalize="words">${escapar(esborrany.text)}</textarea>
       <div class="comptador" id="comptador"></div>
       <div class="avis" id="avis-equips"></div>
@@ -282,7 +290,9 @@ function actualitzarComptador() {
   if (repetits.length) avis = `Hi ha noms repetits: ${repetits.join(', ')}. Cada equip ha de tenir un nom diferent.`;
   else if (noms.length > 0 && noms.length < 3) avis = 'Calen com a mínim 3 equips.';
   document.getElementById('avis-equips').textContent = avis;
-  document.getElementById('btn-opcions').disabled = noms.length < 3 || repetits.length > 0;
+  if (!avis && noms.length >= 3 && !esborrany.nom.trim()) avis = 'Escriu el nom del torneig.';
+  document.getElementById('avis-equips').textContent = avis;
+  document.getElementById('btn-opcions').disabled = noms.length < 3 || repetits.length > 0 || !esborrany.nom.trim();
 }
 
 function llistaOpcions() {
@@ -411,7 +421,6 @@ function horaFi(c) {
 function pantallaJoc() {
   if (!torneig) return consulta ? pantallaEsperaConsulta() : pantallaInici();
   const c = calcular(torneig);
-  const desc = descriure(torneig.format);
   const teGrups = torneig.format.tipus === 'grups';
   const teQuadre = c.partits.some((p) => p.fase !== 'grups');
   if (ui.pestanya === 'grups' && !teGrups) ui.pestanya = 'partits';
@@ -453,7 +462,7 @@ function pantallaJoc() {
   return `
     <div class="capcalera">
       <div class="capcalera-fila">
-        <div class="format">${escapar(desc.titol)}</div>
+        <div class="format">${escapar(nomTorneig(torneig))}</div>
         <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰</button>
       </div>
       ${
@@ -532,6 +541,7 @@ function pantallaCampio() {
   }
   return `
     <div class="campio">
+      <div class="nom-torneig-campio">${escapar(nomTorneig(torneig))}</div>
       <h1>🏆 CAMPIONS!</h1>
       <div class="nom-campio">${escapar(c.nom(c.campio))}</div>
       ${podi.length ? `<div class="podi">${podi.join('<br>')}</div>` : ''}
@@ -727,6 +737,7 @@ const accions = {
     const fases = fasesDelFormat(triada.format);
     const millorDe = Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, fases.includes(f) ? esborrany.millorDe[f] : 1]));
     torneig = crearTorneig({
+      nom: esborrany.nom.trim(),
       noms: llegirEquips(esborrany.text),
       format: triada.format,
       millorDe,
@@ -786,8 +797,9 @@ modal.addEventListener('click', (ev) => {
 });
 
 document.addEventListener('input', (ev) => {
-  if (ev.target.id === 'equips') {
-    esborrany.text = ev.target.value;
+  if (ev.target.id === 'equips' || ev.target.id === 'nom-torneig') {
+    if (ev.target.id === 'equips') esborrany.text = ev.target.value;
+    else esborrany.nom = ev.target.value;
     desarEsborrany();
     actualitzarComptador();
   }
