@@ -226,6 +226,37 @@ function etiquetesPerCapsDeSerie(estat, classificacions, grupsAcabats, parelles,
   return primeraRonda(caps, mida).map((parella) => parella.map((n) => (n ? `${ord(n)} classificat` : null)));
 }
 
+/**
+ * Progrés del torneig per fases, per a la barra de dalt: [{ fase, total, jugats }] en ordre de joc.
+ * El 3r i 4t lloc compta dins la final. `ara` és la posició de la fase que s'està jugant (-1 si s'ha acabat).
+ */
+export function progresFases(calcul) {
+  const fases = [];
+  for (const p of calcul.partits) {
+    const fase = p.fase === 'tercer' ? 'final' : p.fase;
+    let f = fases.find((x) => x.fase === fase);
+    if (!f) fases.push((f = { fase, total: 0, jugats: 0 }));
+    f.total++;
+    if (p.acabat) f.jugats++;
+  }
+  return { fases, ara: fases.findIndex((f) => f.jugats < f.total) };
+}
+
+/**
+ * Partits jugats per a la línia de temps, del més recent al més antic. Cada un porta `pausa`: els minuts
+ * que van passar abans de començar-lo (des del final de l'anterior), comptant la durada prevista del partit.
+ */
+export function liniaTemps(calcul, config) {
+  const jugats = calcul.partits.filter((p) => p.acabat && p.hora).sort((x, y) => x.hora - y.hora);
+  return jugats
+    .map((p, i) => {
+      const anterior = jugats[i - 1];
+      const pausa = anterior ? Math.round((p.hora - anterior.hora) / 60000 - minutsEnfrontament(p.millorDe, config)) : 0;
+      return { partit: p, pausa: Math.max(0, pausa) };
+    })
+    .reverse();
+}
+
 /** El màster reordena la cua arrossegant partits: ids en l'ordre nou (els ja jugats no compten). */
 export function ordenarCua(estat, ids) {
   return { ...estat, prioritat: [...new Set(ids)].filter((x) => !estat.resultats[x]) };

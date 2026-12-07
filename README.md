@@ -51,6 +51,14 @@ Quan s'obre l'app, o s'hi torna després de tenir-la en segon pla, es mira `vers
 versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i hi ha el botó «Actualitzar ara». **A cada canvi que es publiqui cal pujar `VERSIO_APP`
 (`js/actualitzacio.js`) i posar el mateix text a `versio.txt`**; `npm test` comprova que coincideixen.
 
+## Pantalles
+
+- A dalt, el nom del torneig i una barra de progrés per fases (grups, quarts, semis, final) amb l'hora prevista de final.
+- A baix, la barra de navegació: Partits, Jugats, Grups, Quadre i Menú.
+- «Jugats» és una línia de temps amb l'hora de cada partit i les pauses llargues. El màster en toca un per modificar-lo.
+- A la tauleta en horitzontal, dues columnes: a l'esquerra el partit que es juga i la cua; a la dreta, els grups l'un al
+  costat de l'altre i el quadre.
+
 ## Durant el torneig
 
 - **Marcador en directe**: el màster suma gols amb + i − al partit que es juga; els altres dispositius el veuen al

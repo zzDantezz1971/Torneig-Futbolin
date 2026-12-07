@@ -403,3 +403,103 @@ body.sense-scroll { overflow: hidden; }
 .nansa:active { background: #2a2c31; cursor: grabbing; }
 .partit.arrossegant { position: relative; z-index: 5; border-color: var(--or); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); opacity: 0.95; }
 .ajuda-arrossegar { font-size: 13px; margin: -4px 0 8px; }
+
+/* ---------- Disseny nou: progrés, navegació de baix, línia de temps, tauleta, inici ---------- */
+.capcalera .linia-xarxa { margin: 2px 0 10px; text-align: left; }
+.progres { display: flex; gap: 4px; margin-top: 4px; }
+.pr-fase { flex: 1; text-align: center; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--suau); letter-spacing: 0.3px; }
+.pr-barra { height: 7px; border-radius: 4px; background: #2a2d33; margin-bottom: 4px; overflow: hidden; }
+.pr-barra i { display: block; height: 100%; background: var(--or); border-radius: 4px; transition: width 0.6s ease; }
+.pr-fase.actual { color: var(--or); }
+.pr-text { font-size: 12.5px; color: var(--suau); text-align: center; margin-top: 4px; }
+.pr-text b { color: var(--or); }
+
+.nav-inferior {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center;
+    background: rgba(18, 19, 22, 0.97); border-top: 1px solid #2a2c31; padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(8px);
+}
+.nav-inferior button {
+    flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative;
+    background: none; border: 0; color: var(--suau); font: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 2px; cursor: pointer;
+}
+.nav-inferior button b { font-size: 22px; line-height: 1; filter: grayscale(1); opacity: 0.75; }
+.nav-inferior button.activa { color: var(--or); }
+.nav-inferior button.activa b { filter: none; opacity: 1; }
+.nav-inferior button.activa::before { content: ''; position: absolute; top: -6px; width: 28px; height: 3px; border-radius: 2px; background: var(--or); }
+
+/* Línia de temps dels partits jugats */
+.linia-temps { position: relative; margin-left: 52px; border-left: 3px solid #2e3138; padding-left: 16px; }
+.lt-item { position: relative; margin-bottom: 10px; }
+.lt-item::before { content: ''; position: absolute; left: -25px; top: 16px; width: 13px; height: 13px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 4px var(--fons); }
+.lt-hora { position: absolute; left: -76px; top: 12px; width: 42px; text-align: right; font-size: 12px; font-weight: 700; color: var(--suau); }
+.lt-res { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--targeta); border: 1px solid #33363d; border-radius: 12px; padding: 9px 12px; }
+button.lt-res { cursor: pointer; }
+.lt-fase { display: block; font-size: 10.5px; font-weight: 900; color: var(--or); text-transform: uppercase; margin-bottom: 3px; }
+.lt-equip { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: #8d9199; padding: 1px 0; }
+.lt-equip b { font-size: 17px; color: #c9ccd2; font-variant-numeric: tabular-nums; }
+.lt-equip.guanya { color: var(--text); font-weight: 800; }
+.lt-equip.guanya b { color: var(--or); }
+.lt-detall { font-size: 12px; color: var(--suau); margin-top: 2px; }
+.lt-pausa { font-size: 12px; color: #80848c; font-style: italic; margin: -2px 0 10px; }
+.lt-amagar { display: block; margin: -4px 0 6px auto; }
+.lt-item .partit { margin-bottom: 4px; }
+
+/* Tauleta en horitzontal: dues columnes */
+body.ample .app { max-width: 1500px; }
+.joc-ample { display: grid; grid-template-columns: minmax(380px, 0.42fr) 1fr; gap: 22px; align-items: start; }
+.joc-ample .col-dreta { position: sticky; top: 10px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.joc-ample .col-dreta .quadre-scroll { width: auto; margin-left: 0; }
+.grups-costat { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; }
+.gc-grup { background: var(--targeta); border: 1px solid #33363d; border-radius: 12px; overflow: hidden; }
+.gc-titol, .gc-fila { display: grid; grid-template-columns: 18px 1fr 26px 30px; gap: 6px; align-items: center; padding: 6px 10px; }
+.gc-titol { background: #2c2f36; font-size: 12px; font-weight: 900; color: var(--or); text-transform: uppercase; }
+.gc-titol span:first-child { grid-column: 1 / 3; }
+.gc-fila { border-top: 1px solid #2a2d33; font-size: 14px; cursor: pointer; }
+.gc-pos { color: var(--suau); font-weight: 800; font-size: 12px; }
+.gc-nom { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-pj { text-align: center; color: var(--suau); font-size: 12px; }
+.gc-pts { text-align: right; font-weight: 900; }
+.gc-fila.zona .gc-pos, .gc-fila.passa .gc-pos { color: var(--or); }
+.gc-fila.zona { background: rgba(242, 169, 0, 0.06); }
+.gc-fila.passa { background: rgba(76, 175, 80, 0.12); }
+.gc-fila.marcat { outline: 2px solid var(--or); outline-offset: -2px; }
+
+/* Inici */
+.inici-nou { display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin: 0 auto; }
+.inici-nou > .btn { width: 100%; }
+.inici-cap { text-align: center; padding: 18px 0 6px; background: radial-gradient(circle at 50% 10%, rgba(242, 169, 0, 0.22), transparent 62%); }
+.inici-cap img { width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 10px 30px rgba(242, 169, 0, 0.25); }
+.inici-cap h1 { font-size: 28px; margin: 12px 0 2px; }
+.inici-lloc { color: var(--or); font-weight: 800; letter-spacing: 3px; font-size: 13px; text-transform: uppercase; }
+.inici-torneig { padding: 16px; margin: 0; }
+.inici-torneig .etiqueta-ara { text-align: left; }
+.inici-torneig-nom { font-size: 22px; font-weight: 900; margin: 4px 0 2px; }
+.inici-torneig .progres { margin: 12px 0 12px; }
+.inici-torneig .btn { width: 100%; }
+.inici-campio { display: flex; align-items: center; gap: 14px; margin: 0; }
+.inici-copa { font-size: 36px; }
+.inici-et { font-size: 11px; font-weight: 900; color: var(--suau); text-transform: uppercase; letter-spacing: 1px; }
+.inici-campio b { font-size: 18px; color: var(--or); }
+.inici-campio .suau { font-size: 13px; }
+.inici-graella { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.inici-graella .caixa { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; color: var(--text); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.inici-graella .caixa span { font-size: 28px; }
+
+/* Animacions */
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.entra { animation: entra 0.35s ease-out both; }
+@keyframes gol {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.45); color: var(--or); text-shadow: 0 0 26px rgba(242, 169, 0, 0.9); }
+    100% { transform: scale(1); }
+}
+.dir-gols { display: inline-block; }
+.dir-gols.gol { animation: gol 0.7s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .entra, .dir-gols.gol { animation: none; }
+}
+.inici.inici-nou { min-height: 0; align-items: stretch; justify-content: flex-start; text-align: left; }
+.inici-nou .caixa { max-width: none; }
+.inici-nou .inici-cap h1 { color: var(--text); text-transform: none; font-size: 28px; margin: 12px 0 2px; }
+.inici-nou .buscant, .inici-nou .nota-consulta { text-align: center; }

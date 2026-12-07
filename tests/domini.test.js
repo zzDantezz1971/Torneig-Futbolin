@@ -8,7 +8,7 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua, zonaClassificacio } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua, zonaClassificacio, progresFases, liniaTemps } from '../js/domini/torneig.js';
 import { estadistiques } from '../js/domini/estadistiques.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
@@ -374,6 +374,26 @@ test('quarts amb millors tercers: creuaments fixos i regla fixa per als tercers'
       assert.notEqual(grups[0], grups[1]);
     }
   }
+});
+
+test('progrés per fases i línia de temps amb pauses', () => {
+  const format = generarFormats(12).find((f) => f.tipus === 'grups' && f.grups.length === 3 && f.classificats === 8);
+  let e = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: true, aleatori: llavor(4) });
+  let pr = progresFases(calcular(e));
+  assert.deepEqual(pr.fases.map((f) => f.fase), ['grups', 'quarts', 'semis', 'final']);
+  assert.equal(pr.fases[0].total, 18);
+  assert.equal(pr.fases[3].total, 2); // final i 3r lloc
+  assert.equal(pr.ara, 0);
+  // Tres partits: el tercer, 30 minuts després del segon (pausa d'uns 30 - durada prevista).
+  const hores = [0, 10, 40].map((m) => Date.UTC(2026, 0, 1, 20, m));
+  hores.forEach((h) => (e = desarResultat(e, calcular(e).ara, [[6, 5]], h)));
+  const lt = liniaTemps(calcular(e), e.config);
+  assert.equal(lt.length, 3);
+  assert.equal(lt[0].partit.hora, hores[2]);
+  assert.ok(lt[0].pausa >= 15, `pausa ${lt[0].pausa}`);
+  assert.equal(lt[2].pausa, 0);
+  pr = progresFases(calcular(e));
+  assert.equal(pr.fases[0].jugats, 3);
 });
 
 test('estadístiques de diversos torneigs per nom d\'equip', () => {
