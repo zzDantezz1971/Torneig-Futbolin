@@ -1,0 +1,9 @@
+{
+  "name": "torneig-futbolin",
+  "private": true,
+  "type": "module",
+  "description": "Gestor de tornejos de futbolí de La Sitgetana",
+  "scripts": {
+    "test": "node --test"
+  }
+}

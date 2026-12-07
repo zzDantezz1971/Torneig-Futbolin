@@ -1,0 +1,200 @@
+:root {
+    --or: #f2a900;
+    --fons: #111214;
+    --targeta: rgba(34, 37, 42, 0.92);
+    --targeta-2: rgba(48, 52, 60, 0.95);
+    --vora: #444;
+    --text: #f1f1f1;
+    --suau: #a9adb5;
+    --verd: #4caf50;
+    --vermell: #f44336;
+    --taronja: #ff9800;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text);
+    background: var(--fons) url('../fondo1.jpg') no-repeat center center fixed;
+    background-size: cover;
+    -webkit-tap-highlight-color: transparent;
+}
+body.en-joc { background-image: url('../fondo2.jpg'); }
+
+body::before {
+    content: ""; position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.55); z-index: -1;
+}
+
+.app {
+    max-width: 900px; margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom));
+}
+
+h1, h2, h3 { margin: 0 0 12px; }
+.titol {
+    color: var(--or); font-size: 34px; font-weight: 900; text-transform: uppercase;
+    text-align: center; margin: 10px 0 18px;
+}
+.subtitol { color: var(--or); font-size: 15px; text-transform: uppercase; letter-spacing: .5px; margin: 22px 0 10px; }
+.suau { color: var(--suau); }
+.centre { text-align: center; }
+.amagat { display: none !important; }
+
+.caixa {
+    background: var(--targeta); border-radius: 14px; padding: 18px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+}
+
+/* Botons */
+.btn {
+    border: none; border-radius: 10px; padding: 13px 20px; font-size: 17px; font-weight: 800;
+    cursor: pointer; text-transform: uppercase; font-family: inherit;
+}
+.btn-principal { background: var(--or); color: #111; }
+.btn-principal:disabled { background: #6b5a2a; color: #333; cursor: not-allowed; }
+.btn-secundari { background: transparent; color: var(--or); border: 2px solid var(--or); }
+.btn-petit { padding: 7px 12px; font-size: 13px; }
+.btn-text { background: none; border: none; color: var(--suau); text-decoration: underline; cursor: pointer; font-size: 14px; padding: 6px; }
+.btn-ample { width: 100%; }
+.botonera { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+
+.barra-inferior {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(17, 18, 20, 0.95); border-top: 1px solid #333;
+    display: flex; gap: 10px; justify-content: center;
+}
+.barra-inferior .btn { flex: 1; max-width: 420px; }
+
+/* Inici */
+.inici { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.inici .caixa { width: 100%; max-width: 420px; background: rgba(235, 235, 235, 0.95); color: #222; }
+.inici .caixa .btn { display: block; width: 100%; margin-top: 12px; }
+.logo { max-width: 240px; width: 70%; margin: 6px auto 14px; display: block; }
+
+/* Inscripcions */
+textarea {
+    width: 100%; min-height: 260px; padding: 14px; background: rgba(0,0,0,0.65);
+    border: 2px solid #555; color: #fff; border-radius: 10px; font-size: 18px; font-family: inherit; line-height: 1.5;
+}
+.comptador { color: var(--or); font-weight: bold; margin-top: 10px; font-size: 18px; }
+.avis { color: var(--taronja); margin-top: 8px; }
+.error { color: var(--vermell); font-size: 14px; margin-top: 6px; min-height: 0; }
+
+/* Opcions */
+.config { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.camp label { display: block; color: var(--suau); font-size: 13px; margin-bottom: 4px; }
+.camp select, .camp input[type=number] {
+    width: 100%; padding: 10px; background: #000; color: var(--or); border: 1px solid var(--or);
+    border-radius: 8px; font-size: 17px; font-weight: bold; font-family: inherit;
+}
+.xips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.xip {
+    border: 2px solid var(--vora); background: #000; color: var(--suau); border-radius: 20px;
+    padding: 8px 14px; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit;
+}
+.xip.actiu { border-color: var(--or); color: #111; background: var(--or); }
+.xip-valor { font-weight: 900; }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--text); cursor: pointer; }
+.check input { transform: scale(1.4); }
+
+.opcio {
+    display: block; width: 100%; text-align: left; margin-bottom: 10px; cursor: pointer;
+    background: var(--targeta); border: 2px solid transparent; border-radius: 12px; padding: 14px; color: var(--text);
+    font-family: inherit;
+}
+.opcio.triada { border-color: var(--or); background: rgba(242, 169, 0, 0.12); }
+.opcio.no { opacity: .55; cursor: not-allowed; }
+.opcio-titol { font-size: 18px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; }
+.opcio-detall { color: var(--suau); margin: 4px 0 8px; font-size: 15px; }
+.opcio-xifres { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; }
+.opcio-xifres b { color: var(--or); }
+.estat { font-size: 13px; padding: 3px 9px; border-radius: 12px; white-space: nowrap; height: fit-content; }
+.estat.ok { background: rgba(76, 175, 80, .2); color: var(--verd); }
+.estat.just { background: rgba(255, 152, 0, .2); color: var(--taronja); }
+.estat.no { background: rgba(244, 67, 54, .2); color: var(--vermell); }
+details.no-caben summary { cursor: pointer; color: var(--suau); margin: 14px 0 10px; }
+
+/* Joc */
+.capcalera { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.capcalera .logo-petit { height: 34px; }
+.capcalera .info { flex: 1; font-size: 14px; color: var(--suau); line-height: 1.35; }
+.capcalera .info b { color: var(--or); font-size: 16px; }
+
+.ara { border: 2px solid var(--or); }
+.etiqueta-ara { color: var(--or); font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; margin-bottom: 6px; }
+.seguent { margin: 10px 0 0; color: var(--suau); font-size: 15px; }
+.seguent b { color: var(--text); }
+
+.pestanyes { display: flex; gap: 6px; margin: 18px 0 12px; position: sticky; top: 0; z-index: 10; padding: 6px 0; background: rgba(17,18,20,.85); backdrop-filter: blur(4px); }
+.pestanya {
+    flex: 1; padding: 11px 6px; border-radius: 8px; border: 1px solid #333; background: #1b1c1f;
+    color: var(--suau); font-weight: 800; font-size: 14px; text-transform: uppercase; cursor: pointer; font-family: inherit;
+}
+.pestanya.activa { background: var(--or); color: #111; border-color: var(--or); }
+
+.titol-fase {
+    color: var(--or); background: rgba(0,0,0,0.5); padding: 6px 10px; margin: 18px 0 8px;
+    font-size: 14px; font-weight: bold; border-left: 4px solid var(--or); text-transform: uppercase;
+}
+
+.partit { background: var(--targeta); border: 1px solid var(--vora); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+.partit.acabat { border-color: #2f4f30; }
+.partit-cap { display: flex; justify-content: space-between; color: var(--suau); font-size: 12px; text-transform: uppercase; margin-bottom: 6px; }
+.partit-equips { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.partit-equips .nom { font-weight: bold; font-size: 17px; overflow-wrap: anywhere; }
+.partit-equips .nom:first-child { text-align: right; }
+.partit-equips .nom.guanyador { color: var(--verd); }
+.partit-equips .nom.pendent { color: var(--suau); font-weight: normal; font-style: italic; }
+.marcador { color: var(--or); font-weight: 900; font-size: 20px; min-width: 52px; text-align: center; }
+
+.files-partides { margin-top: 8px; }
+.fila-partida { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; gap: 8px; margin-top: 6px; }
+.fila-partida .num { grid-column: 1; text-align: right; color: var(--suau); font-size: 13px; }
+.gols {
+    width: 58px; height: 44px; background: #000; border: 1px solid var(--or); color: var(--or);
+    text-align: center; font-size: 22px; font-weight: bold; border-radius: 6px; font-family: inherit;
+}
+.gols.malament { border-color: var(--vermell); color: var(--vermell); }
+.gols:disabled { opacity: .5; border-color: #555; }
+.separador { color: var(--or); font-weight: bold; }
+.partit-accions { text-align: right; }
+
+.taula-grup { background: rgba(0,0,0,0.6); border-radius: 10px; padding: 10px; margin-bottom: 14px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th { border-bottom: 2px solid var(--or); padding: 8px 4px; color: var(--or); text-transform: uppercase; font-size: 12px; }
+td { padding: 9px 4px; border-bottom: 1px solid #333; text-align: center; }
+td.equip { text-align: left; font-weight: bold; }
+tr.zona td:first-child { box-shadow: inset 4px 0 0 var(--verd); }
+tr.classificat td { color: var(--verd); }
+.enllac-equip { background: none; border: none; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; text-decoration: underline rgba(242,169,0,.35); }
+
+/* Modal */
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal[hidden] { display: none; }
+.modal-contingut { background: #222; border: 2px solid var(--or); border-radius: 14px; width: 100%; max-width: 480px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+.modal h2 { color: var(--or); text-transform: uppercase; }
+.llista-historial { list-style: none; padding: 0; margin: 12px 0 18px; }
+.llista-historial li { padding: 10px 0; border-bottom: 1px solid #444; display: flex; justify-content: space-between; gap: 10px; }
+.guanyat { color: var(--verd); font-weight: bold; }
+.perdut { color: var(--vermell); font-weight: bold; }
+
+/* Campió */
+.campio { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.campio h1 { font-size: 40px; }
+.campio .nom-campio { font-size: 54px; color: var(--or); font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; margin: 10px 0 20px; }
+.podi { color: var(--suau); font-size: 18px; line-height: 1.6; }
+
+@media (min-width: 760px) {
+    .titol { font-size: 42px; }
+    .joc-columnes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+}
+
+/* Ajustos */
+.partit-equips .nom:first-child .enllac-equip { text-align: right; }
+.capcalera .logo-petit { background: rgba(235, 235, 235, 0.92); border-radius: 8px; padding: 3px 6px; }
+.llista-historial li > span:last-child { white-space: nowrap; }

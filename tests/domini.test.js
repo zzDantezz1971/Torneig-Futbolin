@@ -1,0 +1,233 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { llegirEquips, nomsRepetits, escapar, formatDurada, barrejar } from '../js/domini/util.js';
+import { CONFIG_PER_DEFECTE, minutsEnfrontament, durada, estatTemps } from '../js/domini/temps.js';
+import { generarFormats, opcions, partitsPerFase, midesGrups, descriure } from '../js/domini/formats.js';
+import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
+import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
+import { classificar, classificats } from '../js/domini/classificacio.js';
+import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
+import { crearTorneig, calcular, desarResultat } from '../js/domini/torneig.js';
+
+const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
+const cfg = CONFIG_PER_DEFECTE;
+
+// Generador aleatori previsible per a les proves.
+function llavor(n = 1) {
+  return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+test('llegir equips: ignora línies buides i espais', () => {
+  assert.deepEqual(llegirEquips(' Pep i Joan \n\n  L\'Hospitalet  \nA   B\n'), ['Pep i Joan', "L'Hospitalet", 'A B']);
+  assert.deepEqual(nomsRepetits(['Gats', 'gats', 'Llops']), ['gats']);
+  assert.equal(escapar(`L'H "x" <b>`), 'L&#39;H &quot;x&quot; &lt;b&gt;');
+});
+
+test('barrejar no perd ni repeteix equips', () => {
+  const r = barrejar([1, 2, 3, 4, 5], llavor(7));
+  assert.deepEqual([...r].sort(), [1, 2, 3, 4, 5]);
+});
+
+test('durades: 8 min a 1 partida, 17 de mitjana i 20 al pitjor cas al millor de 3', () => {
+  assert.equal(minutsEnfrontament(1, cfg), 8);
+  assert.equal(minutsEnfrontament(3, cfg), 17);
+  assert.equal(minutsEnfrontament(3, cfg, true), 20);
+  assert.equal(formatDurada(265), '4 h 25 min');
+});
+
+test('12 equips en 2 grups de 6 amb semis i final: 33 partits, 4 h 24', () => {
+  const f = generarFormats(12).find((x) => x.id === 'g6.6-k4');
+  assert.ok(f);
+  assert.deepEqual(partitsPerFase(f, false), { grups: 30, semis: 2, final: 1 });
+  const t = durada(partitsPerFase(f, false), UN, cfg);
+  assert.equal(t.esperat, 264);
+  assert.equal(estatTemps(t, 300), 'ok');
+  // Amb semis i final al millor de 3 ja va just.
+  const t3 = durada(partitsPerFase(f, false), { ...UN, semis: 3, final: 3 }, cfg);
+  assert.equal(estatTemps(t3, 300), 'just');
+});
+
+test('formats de 8 a 15 equips: sempre n\'hi ha que caben en 5 h', () => {
+  for (let n = 8; n <= 15; n++) {
+    const llista = opcions(n, UN, false, cfg);
+    assert.ok(llista.some((o) => o.estat === 'ok'), `${n} equips`);
+    assert.ok(llista.some((o) => o.format.tipus === 'directa'));
+    for (const o of llista) {
+      if (o.format.tipus !== 'grups') continue;
+      assert.equal(o.format.grups.reduce((s, k) => s + k, 0), n);
+      assert.ok(Math.min(...o.format.grups) >= 3 || o.format.grups.length === 1);
+      assert.ok(o.format.classificats < n);
+    }
+  }
+});
+
+test('la lliga completa de 12 no hi cap', () => {
+  const o = opcions(12, UN, false, cfg).find((x) => x.format.id === 'g12-k0');
+  assert.equal(o.total, 66);
+  assert.equal(o.estat, 'no');
+});
+
+test('formats raros que no s\'ofereixen', () => {
+  // 9 equips en 5+4 amb quarts: passarien tots els del grup de 4.
+  assert.ok(!generarFormats(9).some((f) => f.id === 'g5.4-k8'));
+  // 8 equips: la lliga amb quarts no té sentit (passen tots).
+  assert.ok(!generarFormats(8).some((f) => f.id === 'g8-k8'));
+});
+
+test('descripcions en català', () => {
+  const f12 = generarFormats(12);
+  assert.deepEqual(descriure(f12.find((f) => f.id === 'g4.4.4-k8')), {
+    titol: '3 grups de 4 → Quarts de final, semifinals i final',
+    detall: 'Passen els 2 primers de cada grup i els 2 millors tercers.',
+  });
+  assert.equal(descriure(f12.find((f) => f.id === 'g6.6-k4')).titol, '2 grups de 6 → Semifinals i final');
+  assert.equal(descriure(generarFormats(13).find((f) => f.id === 'g5.4.4-k8')).titol, '3 grups (5, 4, 4) → Quarts de final, semifinals i final');
+  assert.deepEqual(midesGrups(14, 4), [4, 4, 3, 3]);
+});
+
+test('eliminatòria directa amb 12 equips: 4 partits de vuitens i 11 en total', () => {
+  const f = generarFormats(12).find((x) => x.tipus === 'directa');
+  assert.deepEqual(partitsPerFase(f, true), { vuitens: 4, quarts: 4, semis: 2, final: 1, tercer: 1 });
+});
+
+test('lliga: tothom juga contra tothom una vegada', () => {
+  for (const n of [3, 4, 5, 6]) {
+    const ids = Array.from({ length: n }, (_, i) => i);
+    const parelles = rondesLliga(ids).flat().map(([a, b]) => [a, b].sort().join('-'));
+    assert.equal(parelles.length, (n * (n - 1)) / 2);
+    assert.equal(new Set(parelles).size, parelles.length);
+  }
+});
+
+test('una sola taula: cap equip no juga dos partits seguits', () => {
+  for (const mides of [[4, 4], [5, 5], [6, 5], [4, 4, 4], [5, 4, 4], [4, 4, 3, 3], [8]]) {
+    const partits = [];
+    let id = 0;
+    mides.forEach((k, g) => {
+      const ids = Array.from({ length: k }, () => `x${id++}`);
+      const rondes = rondesLliga(ids);
+      rondes.forEach((ronda, r) => ronda.forEach(([a, b]) => partits.push({ a, b, grup: g, progres: r / (rondes.length - 1) })));
+    });
+    const cua = ordenarPerUnaTaula(partits);
+    assert.equal(cua.length, partits.length);
+    for (let i = 1; i < cua.length; i++) {
+      const abans = [cua[i - 1].a, cua[i - 1].b];
+      assert.ok(!abans.includes(cua[i].a) && !abans.includes(cua[i].b), `${mides} pas ${i}`);
+    }
+  }
+});
+
+test('partides a 11 gols', () => {
+  assert.equal(validarPartida(6, 5), null);
+  assert.equal(validarPartida('11', '0'), null);
+  assert.match(validarPartida(6, 4), /sumar 11/);
+  assert.match(validarPartida(12, 0), /més de 11/);
+  assert.match(validarPartida('', 5), /números/);
+  const r = resumEnfrontament([[6, 5], [3, 8], [11, 0]], 3);
+  assert.equal(r.guanyador, 'a');
+  assert.equal(r.guanyadesA, 2);
+  // Al millor de 3, un 2-0 acaba l'enfrontament i la tercera partida no compta.
+  assert.equal(resumEnfrontament([[6, 5], [7, 4], [0, 11]], 3).partides.length, 2);
+  assert.equal(resumEnfrontament([[6, 5]], 3).guanyador, null);
+});
+
+const e = (a, b, ga, gb) => ({ a, b, guanyador: ga > gb ? 'a' : 'b', guanyadesA: ga > gb ? 1 : 0, guanyadesB: ga > gb ? 0 : 1, golsA: ga, golsB: gb });
+
+test('classificació: el desempat és primer l\'enfrontament directe', () => {
+  // A i B guanyen 2 cadascun; B té millor diferència de gols, però A va guanyar B.
+  const c = classificar(['A', 'B', 'C', 'D'], [
+    e('A', 'B', 6, 5),
+    e('C', 'A', 6, 5),
+    e('A', 'D', 6, 5),
+    e('B', 'C', 11, 0),
+    e('B', 'D', 11, 0),
+    e('C', 'D', 4, 7),
+  ]);
+  assert.deepEqual(c.map((f) => f.id), ['A', 'B', 'D', 'C']);
+  assert.equal(c[0].punts, 2);
+});
+
+test('classificació: triple empat es resol per diferència de partides i gols', () => {
+  const c = classificar(['A', 'B', 'C'], [e('A', 'B', 11, 0), e('B', 'C', 11, 0), e('C', 'A', 6, 5)]);
+  assert.deepEqual(c.map((f) => f.id), ['A', 'B', 'C']);
+});
+
+test('millors tercers: es compara per partit jugat (grups de mides diferents)', () => {
+  const fila = (id, jugats, punts) => ({ id, jugats, punts, partidesFavor: punts, partidesContra: jugats - punts, golsFavor: 0, golsContra: 0, ordre: 0 });
+  const grups = [
+    [fila('A1', 4, 4), fila('A2', 4, 3), fila('A3', 4, 2)], // tercer amb 2 de 4 (50 %)
+    [fila('B1', 3, 3), fila('B2', 3, 2), fila('B3', 3, 1)], // tercer amb 1 de 3 (33 %)
+    [fila('C1', 3, 3), fila('C2', 3, 2), fila('C3', 3, 2)], // tercer amb 2 de 3 (67 %)
+  ];
+  const c = classificats(grups, 2, 2);
+  assert.deepEqual(c.slice(6).map((x) => x.id), ['C3', 'A3']);
+});
+
+test('quadre: el 1 i el 2 només es poden trobar a la final', () => {
+  assert.deepEqual(ordreCapsDeSerie(8), [1, 8, 4, 5, 2, 7, 3, 6]);
+  // Semis de 2 grups: 1r A contra 2n B i 1r B contra 2n A.
+  const parelles = primeraRonda([{ id: 'A1', grup: 0 }, { id: 'B1', grup: 1 }, { id: 'B2', grup: 1 }, { id: 'A2', grup: 0 }], 4);
+  assert.deepEqual(parelles, [['A1', 'B2'], ['B1', 'A2']]);
+  const ambPas = primeraRonda([{ id: 'x' }, { id: 'y' }, { id: 'z' }], 4);
+  assert.deepEqual(ambPas, [['x', null], ['y', 'z']]);
+});
+
+// Juga tots els partits jugables: guanya sempre l'equip amb el número més petit.
+function jugarTot(estat) {
+  for (let i = 0; i < 200; i++) {
+    const c = calcular(estat);
+    if (!c.ara) return { estat, c };
+    const p = c.ara;
+    const guanyaA = Number(p.a.slice(1)) < Number(p.b.slice(1));
+    const partida = guanyaA ? [6, 5] : [5, 6];
+    estat = desarResultat(estat, p, Array.from({ length: p.millorDe === 3 ? 2 : 1 }, () => partida), i * 60000);
+  }
+  throw new Error('no acaba');
+}
+
+test('torneig complet de 12 equips en 3 grups de 4 i quarts', () => {
+  const format = generarFormats(12).find((f) => f.id === 'g4.4.4-k8');
+  let estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `Equip ${i + 1}`), format, millorDe: { ...UN, semis: 3, final: 3 }, tercerLloc: true, aleatori: llavor(3) });
+  assert.deepEqual(estat.grups.map((g) => g.length), [4, 4, 4]);
+  const inici = calcular(estat);
+  assert.equal(inici.partits.length, 18 + 4 + 2 + 1 + 1);
+  assert.equal(inici.partits.at(-1).fase, 'final');
+  assert.equal(inici.partits.at(-2).fase, 'tercer');
+  const { c } = jugarTot(estat);
+  assert.equal(c.campio, 'e1');
+  assert.equal(c.pendents, 0);
+  // Cap partit de quarts entre equips del mateix grup.
+  const grupDe = new Map(estat.grups.flatMap((ids, g) => ids.map((id) => [id, g])));
+  for (const p of c.partits.filter((x) => x.fase === 'quarts')) assert.notEqual(grupDe.get(p.a), grupDe.get(p.b));
+});
+
+test('eliminatòria directa amb 12 equips: els 4 primers caps de sèrie passen directament', () => {
+  const format = generarFormats(12).find((f) => f.tipus === 'directa');
+  const estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `Equip ${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(5) });
+  const c0 = calcular(estat);
+  assert.equal(c0.partits.filter((p) => p.fase === 'vuitens').length, 4);
+  assert.equal(c0.partits.filter((p) => p.fase === 'quarts' && p.a && p.b).length, 0);
+  const { c } = jugarTot(estat);
+  assert.equal(c.campio, 'e1');
+  assert.equal(c.partits.length, 11);
+});
+
+test('lliga sense eliminatòria: guanya el primer', () => {
+  const format = generarFormats(5).find((f) => f.id === 'g5-k0');
+  const { c } = jugarTot(crearTorneig({ noms: ['a', 'b', 'c', 'd', 'e'], format, millorDe: UN, tercerLloc: false, aleatori: llavor(9) }));
+  assert.equal(c.campio, 'e1');
+});
+
+test('si es corregeix un resultat de grups, el quadre es recalcula i els resultats que ja no valen s\'ignoren', () => {
+  const format = generarFormats(8).find((f) => f.id === 'g4.4-k4');
+  let { estat, c } = jugarTot(crearTorneig({ noms: Array.from({ length: 8 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(11) }));
+  assert.equal(c.campio, 'e1');
+  // Ara e1 perd tots els seus partits de grup: ja no es classifica.
+  for (const p of c.partits.filter((x) => x.fase === 'grups' && (x.a === 'e1' || x.b === 'e1'))) {
+    estat = desarResultat(estat, p, [p.a === 'e1' ? [0, 11] : [11, 0]]);
+  }
+  c = calcular(estat);
+  assert.ok(!c.llavors.some((l) => l.id === 'e1'));
+  assert.notEqual(c.campio, 'e1');
+});

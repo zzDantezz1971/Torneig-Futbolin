@@ -1,0 +1,25 @@
+# Torneig de Futbolí — La Sitgetana
+
+App web per organitzar tornejos de futbolí en una sola taula. Funciona al navegador de qualsevol mòbil,
+tauleta o ordinador, sense instal·lar res (es pot afegir a la pantalla d'inici).
+
+## Com funciona
+
+1. **Inscripcions**: un equip per línia.
+2. **Format**: l'app proposa totes les maneres possibles de muntar el torneig amb aquells equips
+   (lliga, grups + eliminatòria o eliminatòria directa), amb els partits, la durada i l'hora prevista de final.
+   Es pot triar a cada fase si es juga a 1 partida o al millor de 3, i si hi ha partit pel 3r lloc.
+3. **Joc**: "Ara juguen" i "Següent", resultats partida a partida (cada partida, 11 gols entre els dos equips),
+   classificacions dels grups i quadre de l'eliminatòria. L'hora de final es recalcula amb el ritme real.
+4. El torneig es desa al dispositiu: si es tanca l'app, es pot continuar.
+
+Desempat als grups: enfrontament directe, diferència de partides, diferència de gols i gols a favor.
+Els millors terceres/segons de grups de mides diferents es comparen per partit jugat.
+
+## Codi
+
+- `index.html`, `css/estil.css`, `js/app.js`: pantalles.
+- `js/domini/`: regles del torneig (formats, durades, calendari, classificació, eliminatòria), sense pantalles.
+- `tests/`: proves de les regles. Per executar-les cal Node 20 o més nou: `npm test`.
+
+No cal compilar res: es publica tal qual amb GitHub Pages.

@@ -1,0 +1,203 @@
+// Estat del torneig. Només es guarda el mínim (equips, format, sorteig i resultats);
+// tota la resta (calendari, classificacions, quadre, campió) es calcula a partir d'aquí.
+// Així, si es corregeix un resultat, tot el que en depèn s'actualitza sol.
+
+import { barrejar } from './util.js';
+import { CONFIG_PER_DEFECTE, millorDeFase, minutsEnfrontament } from './temps.js';
+import { faseSegonsEquips, midesGrups, potenciaDe2 } from './formats.js';
+import { rondesLliga, ordenarPerUnaTaula } from './calendari.js';
+import { resumEnfrontament } from './partides.js';
+import { classificar, classificats } from './classificacio.js';
+import { primeraRonda } from './eliminatoria.js';
+
+export const VERSIO = 2;
+export const LLETRES_GRUP = 'ABCDEFGH';
+
+/** Crea un torneig nou. El sorteig dels equips es fa aquí. */
+export function crearTorneig({ noms, format, millorDe, tercerLloc, config = CONFIG_PER_DEFECTE, aleatori = Math.random, ara = Date.now() }) {
+  const equips = noms.map((nom, i) => ({ id: `e${i + 1}`, nom }));
+  const sorteig = barrejar(equips.map((e) => e.id), aleatori);
+  const estat = {
+    versio: VERSIO,
+    creat: ara,
+    inici: null,
+    config: { ...config },
+    format,
+    millorDe: { ...millorDe },
+    tercerLloc: !!tercerLloc,
+    equips,
+    grups: [],
+    sorteig,
+    resultats: {},
+  };
+  if (format.tipus === 'grups') {
+    // Repartiment en grups després del sorteig.
+    let i = 0;
+    estat.grups = midesGrups(equips.length, format.grups.length).map((mida) => sorteig.slice(i, (i += mida)));
+  }
+  return estat;
+}
+
+/** Desa (o esborra, si `partides` és buit) el resultat d'un enfrontament. Retorna un estat nou. */
+export function desarResultat(estat, partit, partides, ara = Date.now()) {
+  const resultats = { ...estat.resultats };
+  if (!partides.length) delete resultats[partit.id];
+  else resultats[partit.id] = { a: partit.a, b: partit.b, partides, hora: ara };
+  return { ...estat, inici: estat.inici ?? ara, resultats };
+}
+
+/**
+ * Calcula tot el que es veu a la pantalla.
+ * Partit: { id, fase, grup, ronda, a, b, millorDe, partides, guanyador, perdedor, acabat, passaDirecte }
+ */
+export function calcular(estat) {
+  const nom = new Map(estat.equips.map((e) => [e.id, e.nom]));
+  const partits = [];
+  const perId = new Map();
+  const afegir = (p) => {
+    const r = estat.resultats[p.id];
+    // Un resultat només val si encara és entre els mateixos equips (si un resultat anterior canvia, s'invalida).
+    const valid = r && p.a && p.b && r.a === p.a && r.b === p.b;
+    const resum = resumEnfrontament(valid ? r.partides : [], p.millorDe);
+    Object.assign(p, {
+      resum,
+      partides: resum.partides,
+      guanyador: resum.guanyador ? (resum.guanyador === 'a' ? p.a : p.b) : null,
+      perdedor: resum.guanyador ? (resum.guanyador === 'a' ? p.b : p.a) : null,
+      hora: valid ? r.hora : null,
+    });
+    if (p.passaDirecte) {
+      p.guanyador = p.a ?? p.b;
+    }
+    p.acabat = !!p.guanyador;
+    partits.push(p);
+    perId.set(p.id, p);
+    return p;
+  };
+
+  // Fase de grups.
+  const classificacions = [];
+  let grupsAcabats = true;
+  if (estat.format.tipus === 'grups') {
+    const md = millorDeFase('grups', estat.millorDe);
+    const delsGrups = [];
+    estat.grups.forEach((ids, g) => {
+      const rondes = rondesLliga(ids);
+      rondes.forEach((ronda, r) =>
+        ronda.forEach(([a, b], i) => {
+          delsGrups.push({ id: `G${g}-${r}-${i}`, fase: 'grups', grup: g, ronda: r, a, b, millorDe: md, progres: rondes.length > 1 ? r / (rondes.length - 1) : 0 });
+        }),
+      );
+    });
+    ordenarPerUnaTaula(delsGrups).forEach(afegir);
+    estat.grups.forEach((ids, g) => {
+      const acabats = partits.filter((p) => p.grup === g && p.acabat).map((p) => ({ ...p.resum, a: p.a, b: p.b }));
+      classificacions.push(classificar(ids, acabats));
+    });
+    grupsAcabats = partits.every((p) => p.acabat);
+  }
+
+  // Eliminatòria.
+  let campio = null;
+  let midaQuadre = 0;
+  let llavors = null;
+  if (estat.format.tipus === 'grups' && estat.format.classificats > 0) {
+    midaQuadre = estat.format.classificats;
+    if (grupsAcabats) {
+      llavors = classificats(classificacions, estat.format.perGrup, estat.format.millors).map((c) => ({
+        id: c.id,
+        grup: estat.grups.length > 1 ? c.grup : undefined,
+      }));
+    }
+  } else if (estat.format.tipus === 'directa') {
+    midaQuadre = potenciaDe2(estat.equips.length);
+    llavors = estat.sorteig.map((id) => ({ id }));
+  }
+
+  const semis = [];
+  if (midaQuadre >= 2) {
+    let ronda = [];
+    const parelles = llavors ? primeraRonda(llavors, midaQuadre) : Array.from({ length: midaQuadre / 2 }, () => [null, null]);
+    let r = 0;
+    for (let mida = midaQuadre; mida >= 2; mida /= 2, r++) {
+      const fase = faseSegonsEquips(mida);
+      const md = millorDeFase(fase, estat.millorDe);
+      const nova = [];
+      for (let i = 0; i < mida / 2; i++) {
+        let a;
+        let b;
+        let passaDirecte = false;
+        if (r === 0) {
+          [a, b] = parelles[i];
+          passaDirecte = !!llavors && (a === null) !== (b === null);
+        } else {
+          a = ronda[2 * i].guanyador;
+          b = ronda[2 * i + 1].guanyador;
+        }
+        nova.push(afegir({ id: `E${r}-${i}`, fase, ronda: r, a, b, millorDe: md, passaDirecte }));
+      }
+      if (fase === 'semis') semis.push(...nova);
+      if (fase === 'final' && estat.tercerLloc && semis.length === 2) {
+        // El 3r lloc es juga abans de la final.
+        const final = partits.pop();
+        perId.delete(final.id);
+        afegir({ id: 'T', fase: 'tercer', ronda: r, a: semis[0].perdedor, b: semis[1].perdedor, millorDe: millorDeFase('tercer', estat.millorDe) });
+        partits.push(final);
+        perId.set(final.id, final);
+      }
+      ronda = nova;
+    }
+    campio = ronda[0]?.guanyador ?? null;
+  } else if (estat.format.tipus === 'grups' && grupsAcabats) {
+    campio = classificacions[0][0]?.id ?? null;
+  }
+
+  // Partits que es poden jugar ara, en ordre.
+  const perJugar = partits.filter((p) => !p.acabat && !p.passaDirecte);
+  const jugables = perJugar.filter((p) => p.a && p.b);
+  const durades = tempsRestant(estat, partits);
+
+  return {
+    nom: (id) => (id ? nom.get(id) ?? '?' : null),
+    partits: partits.filter((p) => !p.passaDirecte),
+    perId,
+    classificacions,
+    grupsAcabats,
+    llavors,
+    campio,
+    ara: jugables[0] ?? null,
+    seguent: perJugar.find((p) => p !== jugables[0]) ?? null,
+    pendents: perJugar.length,
+    ...durades,
+  };
+}
+
+/** Classificats de cada grup que passen a l'eliminatòria (per marcar-los a la taula). */
+export function idsClassificats(calcul) {
+  return new Set((calcul.llavors ?? []).map((l) => l.id));
+}
+
+/**
+ * Temps que falta. Si ja s'han jugat uns quants partits, s'ajusta al ritme real.
+ * Retorna { minutsRestants, ritme }.
+ */
+function tempsRestant(estat, partits) {
+  const cfg = estat.config;
+  const reals = partits.filter((p) => !p.passaDirecte);
+  const acabats = reals.filter((p) => p.acabat && p.hora);
+  const restants = reals.filter((p) => !p.acabat);
+  let ritme = 1;
+  if (estat.inici && acabats.length >= 3) {
+    const previst = acabats.reduce((s, p) => s + minutsEnfrontament(p.millorDe, cfg), 0);
+    const ultim = Math.max(...acabats.map((p) => p.hora));
+    const real = (ultim - estat.inici) / 60000 + minutsEnfrontament(acabats[0].millorDe, cfg);
+    ritme = Math.min(1.8, Math.max(0.6, real / previst));
+  }
+  const minutsRestants = restants.reduce((s, p) => s + minutsEnfrontament(p.millorDe, cfg), 0) * ritme;
+  return { minutsRestants, ritme };
+}
+
+/** Historial d'un equip: enfrontaments acabats. */
+export function historial(calcul, id) {
+  return calcul.partits.filter((p) => p.acabat && (p.a === id || p.b === id));
+}

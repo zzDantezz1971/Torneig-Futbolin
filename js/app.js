@@ -1,0 +1,598 @@
+// Pantalles del torneig. La lògica és a js/domini; aquí només es pinta i es respon als tocs.
+
+import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from './domini/util.js';
+import { CONFIG_PER_DEFECTE } from './domini/temps.js';
+import { opcions, generarFormats, fasesDelFormat, teTercerLloc, descriure, NOM_FASE } from './domini/formats.js';
+import { validarPartida } from './domini/partides.js';
+import { crearTorneig, calcular, desarResultat, historial, idsClassificats, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+
+const CLAU_TORNEIG = 'torneig-futboli';
+const CLAU_ESBORRANY = 'torneig-futboli-esborrany';
+const FASES_CONFIGURABLES = ['grups', 'vuitens', 'quarts', 'semis', 'final'];
+
+const app = document.getElementById('app');
+const modal = document.getElementById('modal');
+const modalCos = document.getElementById('modal-cos');
+
+// Aquest dispositiu és el que porta el torneig (més endavant hi haurà dispositius només de consulta).
+const mestre = true;
+
+let torneig = carregar(CLAU_TORNEIG);
+if (torneig?.versio !== VERSIO) torneig = null;
+
+let esborrany = {
+  text: '',
+  config: { ...CONFIG_PER_DEFECTE },
+  millorDe: Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, 1])),
+  tercerLloc: false,
+  ...carregar(CLAU_ESBORRANY),
+};
+
+const ui = {
+  pantalla: torneig ? 'joc' : 'inici',
+  pestanya: 'partits',
+  formatTriat: null,
+};
+
+// ---------- Desar i carregar ----------
+
+function carregar(clau) {
+  try {
+    return JSON.parse(localStorage.getItem(clau)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function desar(clau, valor) {
+  try {
+    if (valor === null) localStorage.removeItem(clau);
+    else localStorage.setItem(clau, JSON.stringify(valor));
+  } catch {
+    // Sense espai o en mode privat: el torneig continua, però no es desa.
+  }
+}
+
+function desarTorneig() {
+  desar(CLAU_TORNEIG, torneig);
+}
+
+function desarEsborrany() {
+  desar(CLAU_ESBORRANY, esborrany);
+}
+
+function so(id) {
+  const audio = document.getElementById(id);
+  if (!audio) return;
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
+
+// ---------- Pintar ----------
+
+function pintar() {
+  document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
+  const pantalles = { inici: pantallaInici, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
+  app.innerHTML = pantalles[ui.pantalla]();
+  if (ui.pantalla === 'inscripcions') actualitzarComptador();
+}
+
+function pantallaInici() {
+  return `
+    <div class="inici">
+      <div class="caixa">
+        <img src="fondo.png" alt="La Sitgetana" class="logo">
+        <h2>Torneig de Futbolí</h2>
+        ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar el torneig</button>` : ''}
+        <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
+      </div>
+    </div>`;
+}
+
+function pantallaInscripcions() {
+  return `
+    <h1 class="titol">Inscripcions</h1>
+    <div class="caixa">
+      <textarea id="equips" placeholder="Escriu un equip per línia…" autocomplete="off" autocapitalize="words">${escapar(esborrany.text)}</textarea>
+      <div class="comptador" id="comptador"></div>
+      <div class="avis" id="avis-equips"></div>
+    </div>
+    <div class="barra-inferior">
+      <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
+      <button class="btn btn-principal" data-accio="veure-opcions" id="btn-opcions">Veure opcions →</button>
+    </div>`;
+}
+
+function actualitzarComptador() {
+  const noms = llegirEquips(esborrany.text);
+  const repetits = nomsRepetits(noms);
+  document.getElementById('comptador').textContent = `Equips: ${noms.length}`;
+  let avis = '';
+  if (repetits.length) avis = `Hi ha noms repetits: ${repetits.join(', ')}. Cada equip ha de tenir un nom diferent.`;
+  else if (noms.length > 0 && noms.length < 3) avis = 'Calen com a mínim 3 equips.';
+  document.getElementById('avis-equips').textContent = avis;
+  document.getElementById('btn-opcions').disabled = noms.length < 3 || repetits.length > 0;
+}
+
+function llistaOpcions() {
+  const noms = llegirEquips(esborrany.text);
+  return opcions(noms.length, esborrany.millorDe, esborrany.tercerLloc, esborrany.config);
+}
+
+const ETIQUETA_ESTAT = { ok: '✅ Hi cap', just: '⚠️ Just', no: '❌ No hi cap' };
+
+function pantallaOpcions() {
+  const noms = llegirEquips(esborrany.text);
+  const llista = llistaOpcions();
+  const fases = new Set(generarFormats(noms.length).flatMap(fasesDelFormat));
+  const triada = llista.find((o) => o.format.id === ui.formatTriat);
+  const cfg = esborrany.config;
+  const horesOpcions = [];
+  for (let m = 120; m <= 480; m += 30) horesOpcions.push(m);
+  if (!horesOpcions.includes(cfg.tempsDisponible)) horesOpcions.push(cfg.tempsDisponible);
+
+  const targeta = (o) => {
+    const fi = formatHora(new Date(Date.now() + o.temps.esperat * 60000));
+    const pitjor = o.temps.pitjor > o.temps.esperat ? ` <span class="suau">(fins a ${formatDurada(o.temps.pitjor)})</span>` : '';
+    return `
+      <button class="opcio ${o.format.id === ui.formatTriat ? 'triada' : ''} ${o.estat === 'no' ? 'no' : ''}" data-accio="triar-format" data-id="${o.format.id}" ${o.estat === 'no' ? 'disabled' : ''}>
+        <div class="opcio-titol"><span>${escapar(o.titol)}</span><span class="estat ${o.estat}">${ETIQUETA_ESTAT[o.estat]}</span></div>
+        <div class="opcio-detall">${escapar(o.detall)}</div>
+        <div class="opcio-xifres">
+          <span><b>${o.total}</b> partits</span>
+          <span>mínim <b>${o.minimPerEquip}</b> per equip</span>
+          <span><b>~${formatDurada(o.temps.esperat)}</b>${pitjor}</span>
+          <span>fi cap a les <b>${fi}</b></span>
+        </div>
+      </button>`;
+  };
+  const possibles = llista.filter((o) => o.estat !== 'no');
+  const impossibles = llista.filter((o) => o.estat === 'no');
+
+  return `
+    <h1 class="titol">Format</h1>
+    <div class="caixa">
+      <div class="config">
+        <div class="camp">
+          <label for="cfg-temps">Temps disponible</label>
+          <select id="cfg-temps" data-camp="tempsDisponible">
+            ${horesOpcions.sort((a, b) => a - b).map((m) => `<option value="${m}" ${m === cfg.tempsDisponible ? 'selected' : ''}>${formatDurada(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="camp">
+          <label for="cfg-partida">Minuts per partida</label>
+          <input id="cfg-partida" type="number" inputmode="numeric" min="2" max="20" data-camp="minutsPartida" value="${cfg.minutsPartida}">
+        </div>
+        <div class="camp">
+          <label for="cfg-canvi">Minuts entre partits</label>
+          <input id="cfg-canvi" type="number" inputmode="numeric" min="0" max="10" data-camp="minutsCanvi" value="${cfg.minutsCanvi}">
+        </div>
+      </div>
+      <div class="subtitol">Partides per enfrontament</div>
+      <div class="xips">
+        ${FASES_CONFIGURABLES.filter((f) => fases.has(f))
+          .map((f) => `<button class="xip ${esborrany.millorDe[f] === 3 ? 'actiu' : ''}" data-accio="millor-de" data-fase="${f}">${NOM_FASE[f]}: <span class="xip-valor">${esborrany.millorDe[f] === 3 ? 'al millor de 3' : '1 partida'}</span></button>`)
+          .join('')}
+      </div>
+      <label class="check"><input type="checkbox" data-camp="tercerLloc" ${esborrany.tercerLloc ? 'checked' : ''}> Partit pel 3r i 4t lloc (quan hi ha semifinals)</label>
+    </div>
+
+    <div class="subtitol">${noms.length} equips · tria com jugar</div>
+    ${possibles.map(targeta).join('')}
+    ${impossibles.length ? `<details class="no-caben"><summary>No hi caben (${impossibles.length})</summary>${impossibles.map(targeta).join('')}</details>` : ''}
+
+    <div class="barra-inferior">
+      <button class="btn btn-secundari" data-accio="anar-inscripcions">← Equips</button>
+      <button class="btn btn-principal" data-accio="comencar" ${triada && triada.estat !== 'no' ? '' : 'disabled'}>🎲 Sortejar i començar</button>
+    </div>`;
+}
+
+// ---------- Joc ----------
+
+function nomFase(p) {
+  if (p.fase === 'grups') return `Grup ${LLETRES_GRUP[p.grup]}`;
+  return NOM_FASE[p.fase] ?? p.fase;
+}
+
+function enllacEquip(c, id, classe = '') {
+  return `<button class="enllac-equip ${classe}" data-accio="historial" data-equip="${id}">${escapar(c.nom(id))}</button>`;
+}
+
+function marcador(p) {
+  if (!p.partides.length) return 'vs';
+  if (p.millorDe === 1) return `${p.partides[0][0]}-${p.partides[0][1]}`;
+  return `${p.resum.guanyadesA}-${p.resum.guanyadesB}`;
+}
+
+function targetaPartit(c, p) {
+  const costat = (id) =>
+    id
+      ? `<span class="nom ${p.guanyador === id ? 'guanyador' : ''}">${enllacEquip(c, id)}</span>`
+      : `<span class="nom pendent">Per decidir</span>`;
+  let files = '';
+  if (p.a && p.b && (mestre || p.partides.length)) {
+    const quantes = p.acabat || !mestre ? p.partides.length : Math.min(p.millorDe, p.partides.length + 1);
+    for (let i = 0; i < quantes; i++) {
+      const [ga, gb] = p.partides[i] ?? ['', ''];
+      const camp = (valor, costat) =>
+        `<input class="gols" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" ${mestre ? '' : 'disabled'} aria-label="Gols">`;
+      files += `
+        <div class="fila-partida">
+          <span class="num">${p.millorDe > 1 ? `P${i + 1}` : ''}</span>
+          ${camp(ga, 0)}<span class="separador">–</span>${camp(gb, 1)}<span></span>
+        </div>`;
+    }
+  }
+  return `
+    <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
+      <div class="partit-cap"><span>${nomFase(p)}${p.millorDe > 1 ? ' · al millor de 3' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
+      <div class="partit-equips">${costat(p.a)}<span class="marcador">${marcador(p)}</span>${costat(p.b)}</div>
+      ${files ? `<div class="files-partides">${files}</div>` : ''}
+      <div class="error"></div>
+      ${mestre && p.partides.length ? `<div class="partit-accions"><button class="btn-text" data-accio="esborrar">Esborrar resultat</button></div>` : ''}
+    </div>`;
+}
+
+function horaFi(c) {
+  return formatHora(new Date(Date.now() + c.minutsRestants * 60000));
+}
+
+function pantallaJoc() {
+  const c = calcular(torneig);
+  const desc = descriure(torneig.format);
+  const teGrups = torneig.format.tipus === 'grups';
+  const teQuadre = c.partits.some((p) => p.fase !== 'grups');
+  if (ui.pestanya === 'grups' && !teGrups) ui.pestanya = 'partits';
+  if (ui.pestanya === 'quadre' && !teQuadre) ui.pestanya = 'partits';
+
+  let destacat;
+  if (c.ara) {
+    const s = c.seguent;
+    destacat = `
+      <div class="caixa ara">
+        <div class="etiqueta-ara">Ara juguen</div>
+        ${targetaPartit(c, c.ara)}
+        ${s ? `<div class="seguent">Següent: ${s.a && s.b ? `<b>${escapar(c.nom(s.a))}</b> – <b>${escapar(c.nom(s.b))}</b>` : `${escapar(nomFase(s))} (per decidir)`}</div>` : ''}
+      </div>`;
+  } else if (c.campio) {
+    destacat = `
+      <div class="caixa ara centre">
+        <div class="etiqueta-ara">🏆 Campió</div>
+        <h2>${escapar(c.nom(c.campio))}</h2>
+        <button class="btn btn-principal" data-accio="veure-campio">Veure el podi</button>
+      </div>`;
+  } else {
+    destacat = '';
+  }
+
+  let contingut = '';
+  if (ui.pestanya === 'partits') {
+    const pendents = c.partits.filter((p) => !p.acabat && p !== c.ara);
+    const jugats = c.partits.filter((p) => p.acabat).sort((x, y) => (y.hora ?? 0) - (x.hora ?? 0));
+    contingut = `
+      ${pendents.length ? `<div class="titol-fase">Propers partits</div>${pendents.map((p) => targetaPartit(c, p)).join('')}` : ''}
+      ${jugats.length ? `<div class="titol-fase">Jugats</div>${jugats.map((p) => targetaPartit(c, p)).join('')}` : ''}`;
+  } else if (ui.pestanya === 'grups') {
+    contingut = taulesGrups(c);
+  } else {
+    contingut = quadre(c);
+  }
+
+  return `
+    <div class="capcalera">
+      <img src="fondo.png" alt="La Sitgetana" class="logo-petit">
+      <div class="info">
+        <b>${escapar(desc.titol)}</b><br>
+        ${c.pendents ? `Falten <b>${c.pendents}</b> partits · fi cap a les <b id="hora-fi">${horaFi(c)}</b>` : 'Torneig acabat'}
+      </div>
+      <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰</button>
+    </div>
+    ${destacat}
+    <div class="pestanyes">
+      <button class="pestanya ${ui.pestanya === 'partits' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="partits">Partits</button>
+      ${teGrups ? `<button class="pestanya ${ui.pestanya === 'grups' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="grups">${torneig.grups.length > 1 ? 'Grups' : 'Classificació'}</button>` : ''}
+      ${teQuadre ? `<button class="pestanya ${ui.pestanya === 'quadre' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="quadre">Eliminatòria</button>` : ''}
+    </div>
+    ${contingut}`;
+}
+
+function taulesGrups(c) {
+  const classificats = idsClassificats(c);
+  const perGrup = torneig.format.perGrup;
+  return c.classificacions
+    .map((files, g) => {
+      const titol = torneig.grups.length > 1 ? `Grup ${LLETRES_GRUP[g]}` : 'Classificació';
+      return `
+        <div class="titol-fase">${titol}</div>
+        <div class="taula-grup">
+          <table>
+            <thead><tr><th>#</th><th style="text-align:left">Equip</th><th>PJ</th><th>G</th><th>P</th><th>DG</th><th>Pts</th></tr></thead>
+            <tbody>
+              ${files
+                .map((f) => {
+                  const classes = [];
+                  if (c.grupsAcabats && classificats.has(f.id)) classes.push('classificat');
+                  else if (!c.grupsAcabats && f.posicio <= perGrup) classes.push('zona');
+                  const dg = f.golsFavor - f.golsContra;
+                  return `<tr class="${classes.join(' ')}"><td>${f.posicio}</td><td class="equip">${enllacEquip(c, f.id)}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><strong>${f.punts}</strong></td></tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>`;
+    })
+    .join('') + `<p class="suau" style="font-size:13px">Desempat: enfrontament directe, diferència de partides, diferència de gols i gols a favor.${torneig.format.millors ? ' Els millors de cada posició es comparen per partit jugat.' : ''}</p>`;
+}
+
+function quadre(c) {
+  const fases = [];
+  for (const p of c.partits.filter((x) => x.fase !== 'grups')) {
+    if (!fases.length || fases.at(-1).fase !== p.fase) fases.push({ fase: p.fase, partits: [] });
+    fases.at(-1).partits.push(p);
+  }
+  const avis = torneig.format.tipus === 'grups' && !c.grupsAcabats ? '<p class="suau">Els creuaments es decideixen quan acabi la fase de grups.</p>' : '';
+  return avis + fases.map((f) => `<div class="titol-fase">${NOM_FASE[f.fase]}</div>${f.partits.map((p) => targetaPartit(c, p)).join('')}`).join('');
+}
+
+function pantallaCampio() {
+  const c = calcular(torneig);
+  if (!c.campio) {
+    ui.pantalla = 'joc';
+    return pantallaJoc();
+  }
+  const final = c.partits.find((p) => p.fase === 'final');
+  const tercer = c.partits.find((p) => p.fase === 'tercer');
+  const podi = [];
+  if (final?.perdedor) podi.push(`🥈 ${escapar(c.nom(final.perdedor))}`);
+  if (tercer?.guanyador) podi.push(`🥉 ${escapar(c.nom(tercer.guanyador))}`);
+  if (!final) {
+    const files = c.classificacions[0];
+    if (files[1]) podi.push(`🥈 ${escapar(c.nom(files[1].id))}`);
+    if (files[2]) podi.push(`🥉 ${escapar(c.nom(files[2].id))}`);
+  }
+  return `
+    <div class="campio">
+      <h1>🏆 CAMPIONS!</h1>
+      <div class="nom-campio">${escapar(c.nom(c.campio))}</div>
+      ${podi.length ? `<div class="podi">${podi.join('<br>')}</div>` : ''}
+      <div class="botonera">
+        <button class="btn btn-secundari" data-accio="veure-torneig">Veure el torneig</button>
+        <button class="btn btn-principal" data-accio="nou-torneig">🔄 Nou torneig</button>
+      </div>
+    </div>`;
+}
+
+// ---------- Modal ----------
+
+function obrirModal(html) {
+  modalCos.innerHTML = html;
+  modal.hidden = false;
+}
+
+function tancarModal() {
+  modal.hidden = true;
+  modalCos.innerHTML = '';
+}
+
+function modalHistorial(id) {
+  const c = calcular(torneig);
+  const partits = historial(c, id);
+  const files = partits
+    .map((p) => {
+      const esA = p.a === id;
+      const rival = esA ? p.b : p.a;
+      const resultat = p.partides.map(([a, b]) => (esA ? `${a}-${b}` : `${b}-${a}`)).join(', ');
+      const guanyat = p.guanyador === id;
+      return `<li><span>${escapar(nomFase(p))} · vs <strong>${escapar(c.nom(rival))}</strong></span><span><span class="${guanyat ? 'guanyat' : 'perdut'}">${guanyat ? 'V' : 'D'}</span> ${resultat}</span></li>`;
+    })
+    .join('');
+  obrirModal(`<h2>${escapar(c.nom(id))}</h2><ul class="llista-historial">${files || '<li class="suau">Encara no ha jugat cap partit.</li>'}</ul>`);
+}
+
+function modalMenu() {
+  obrirModal(`
+    <h2>Menú</h2>
+    <div class="botonera" style="flex-direction:column">
+      <button class="btn btn-secundari" data-accio="anar-inici">Anar a l'inici</button>
+      <button class="btn btn-secundari" data-accio="nou-torneig">🔄 Nou torneig</button>
+    </div>
+    <p class="suau" style="font-size:13px">El torneig es desa en aquest dispositiu: si tanques l'app, el pots continuar des de l'inici.</p>`);
+}
+
+// ---------- Accions ----------
+
+function comprovarCampio() {
+  const c = calcular(torneig);
+  if (c.campio && torneig.campioVist !== c.campio) {
+    torneig = { ...torneig, campioVist: c.campio };
+    desarTorneig();
+    ui.pantalla = 'campio';
+    so('audio-campio');
+  }
+}
+
+function nouTorneig() {
+  if (torneig && !confirm("S'esborrarà el torneig actual. Vols continuar?")) return;
+  torneig = null;
+  desarTorneig();
+  ui.pantalla = 'inscripcions';
+  ui.formatTriat = null;
+}
+
+const accions = {
+  crear() {
+    if (torneig && !confirm("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà. Vols continuar?")) return;
+    ui.pantalla = 'inscripcions';
+  },
+  continuar() {
+    ui.pantalla = 'joc';
+  },
+  'anar-inici'() {
+    tancarModal();
+    ui.pantalla = 'inici';
+  },
+  'anar-inscripcions'() {
+    ui.pantalla = 'inscripcions';
+  },
+  'veure-opcions'() {
+    ui.pantalla = 'opcions';
+    window.scrollTo(0, 0);
+  },
+  'triar-format'(el) {
+    ui.formatTriat = el.dataset.id;
+  },
+  'millor-de'(el) {
+    const f = el.dataset.fase;
+    esborrany.millorDe[f] = esborrany.millorDe[f] === 3 ? 1 : 3;
+    desarEsborrany();
+  },
+  comencar() {
+    const triada = llistaOpcions().find((o) => o.format.id === ui.formatTriat);
+    if (!triada || triada.estat === 'no') return;
+    const fases = fasesDelFormat(triada.format);
+    const millorDe = Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, fases.includes(f) ? esborrany.millorDe[f] : 1]));
+    torneig = crearTorneig({
+      noms: llegirEquips(esborrany.text),
+      format: triada.format,
+      millorDe,
+      tercerLloc: esborrany.tercerLloc && teTercerLloc(triada.format),
+      config: esborrany.config,
+    });
+    desarTorneig();
+    so('audio-pas');
+    ui.pantalla = 'joc';
+    ui.pestanya = 'partits';
+    window.scrollTo(0, 0);
+  },
+  pestanya(el) {
+    ui.pestanya = el.dataset.pestanya;
+  },
+  historial(el) {
+    modalHistorial(el.dataset.equip);
+    return false;
+  },
+  menu() {
+    modalMenu();
+    return false;
+  },
+  'tancar-modal'() {
+    tancarModal();
+    return false;
+  },
+  esborrar(el) {
+    const id = el.closest('.partit').dataset.partit;
+    const p = calcular(torneig).perId.get(id);
+    if (!p || !confirm('Vols esborrar el resultat d\'aquest partit?')) return false;
+    torneig = desarResultat(torneig, p, []);
+    desarTorneig();
+  },
+  'veure-campio'() {
+    ui.pantalla = 'campio';
+  },
+  'veure-torneig'() {
+    ui.pantalla = 'joc';
+  },
+  'nou-torneig'() {
+    tancarModal();
+    nouTorneig();
+  },
+};
+
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-accio]');
+  if (!el || el.disabled) return;
+  const accio = accions[el.dataset.accio];
+  if (!accio) return;
+  if (accio(el) !== false) pintar();
+});
+
+modal.addEventListener('click', (ev) => {
+  if (ev.target === modal) tancarModal();
+});
+
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'equips') {
+    esborrany.text = ev.target.value;
+    desarEsborrany();
+    actualitzarComptador();
+  }
+});
+
+document.addEventListener('change', (ev) => {
+  const el = ev.target;
+  if (el.dataset.camp) {
+    if (el.dataset.camp === 'tercerLloc') esborrany.tercerLloc = el.checked;
+    else {
+      const valor = Number(el.value);
+      const limits = { tempsDisponible: [30, 720], minutsPartida: [2, 20], minutsCanvi: [0, 10] }[el.dataset.camp];
+      if (Number.isFinite(valor)) esborrany.config[el.dataset.camp] = Math.min(limits[1], Math.max(limits[0], valor));
+    }
+    desarEsborrany();
+    pintar();
+    return;
+  }
+  if (el.classList.contains('gols')) entrarGols(el);
+});
+
+/** Llegeix les caselles de gols d'un partit i, si tot és correcte, desa el resultat. */
+function entrarGols(el) {
+  const targeta = el.closest('.partit');
+  const p = calcular(torneig).perId.get(targeta.dataset.partit);
+  if (!p) return;
+  const caselles = [...targeta.querySelectorAll('.gols')];
+  const files = [];
+  for (const c of caselles) {
+    c.classList.remove('malament');
+    (files[c.dataset.i] ??= [])[c.dataset.costat] = c;
+  }
+  const partides = [];
+  let error = null;
+  let incompleta = false;
+  for (const [ca, cb] of files) {
+    const a = ca.value.trim();
+    const b = cb.value.trim();
+    if (a === '' && b === '') break;
+    if (a === '' || b === '') {
+      const ple = a === '' ? cb : ca;
+      if (Number(ple.value) > 11 || Number(ple.value) < 0) {
+        error = 'Un equip no pot fer més de 11 gols.';
+        ple.classList.add('malament');
+      }
+      incompleta = true;
+      break;
+    }
+    error = validarPartida(a, b);
+    if (error) {
+      ca.classList.add('malament');
+      cb.classList.add('malament');
+      break;
+    }
+    partides.push([Number(a), Number(b)]);
+  }
+  targeta.querySelector('.error').textContent = error ?? '';
+  if (error || incompleta) return;
+  if (JSON.stringify(partides) === JSON.stringify(p.partides)) return;
+  torneig = desarResultat(torneig, p, partides);
+  desarTorneig();
+  comprovarCampio();
+  pintar();
+}
+
+// Passar a la casella següent amb "Intro" al teclat del mòbil.
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter' || !ev.target.classList.contains('gols')) return;
+  const totes = [...ev.target.closest('.partit').querySelectorAll('.gols')];
+  const seguent = totes[totes.indexOf(ev.target) + 1];
+  if (seguent) {
+    ev.preventDefault();
+    seguent.focus();
+  } else ev.target.blur();
+});
+
+// L'hora prevista de final s'actualitza cada minut sense tornar a pintar (per no perdre el que s'està escrivint).
+setInterval(() => {
+  const el = document.getElementById('hora-fi');
+  if (el && torneig) el.textContent = horaFi(calcular(torneig));
+}, 60000);
+
+pintar();
