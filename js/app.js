@@ -486,15 +486,50 @@ function tancarQuadreComplet() {
 function ajustarQuadreComplet() {
   const complet = app.querySelector('.quadre-complet');
   const tot = complet?.querySelector('.qd-tot');
-  if (!tot) return;
+  const scroll = complet?.querySelector('.quadre-scroll');
+  if (!tot || !scroll) return;
   tot.style.zoom = '';
-  const caixa = tot.getBoundingClientRect();
-  const dalt = caixa.top - complet.getBoundingClientRect().top + complet.scrollTop;
+  scroll.style.removeProperty('--col');
+  tot.querySelector('.quadre-arbre')?.style.removeProperty('min-height');
   const ampleDisponible = complet.clientWidth - 24;
+  const mida = () => tot.getBoundingClientRect();
+  const dalt = mida().top - complet.getBoundingClientRect().top + complet.scrollTop;
   const altDisponible = complet.clientHeight - dalt - 16;
-  if (!caixa.width || !caixa.height) return;
-  const factor = Math.min(ampleDisponible / caixa.width, altDisponible / caixa.height);
-  tot.style.zoom = String(Math.max(1, Math.min(3, factor)).toFixed(3));
+  const n = Number(scroll.style.getPropertyValue('--n')) || 3;
+  const g = Number(scroll.style.getPropertyValue('--g')) || 0;
+  let col = 196;
+  let factor = 1;
+  // A les pantalles grans els noms van en una sola línia: les columnes s'eixamplen el que calgui.
+  complet.classList.toggle('una-linia', ampleDisponible >= 900);
+  if (ampleDisponible >= 900) {
+    let falta = 0;
+    for (const fila of tot.querySelectorAll('.qd-fila')) {
+      const f = fila.scrollWidth - fila.clientWidth;
+      falta = Math.max(falta, fila.closest('.qd-col-grups') ? f / 1.1 : f);
+    }
+    if (falta > 0) {
+      col += Math.ceil(falta) + 2;
+      scroll.style.setProperty('--col', `${col}px`);
+    }
+  }
+  // S'amplia fins a omplir l'alçada; si encara sobra amplada, les columnes s'eixamplen
+  // (els noms ja no han de fer dues línies) i es torna a calcular.
+  for (let i = 0; i < 3; i++) {
+    const caixa = mida();
+    if (!caixa.width || !caixa.height) return;
+    factor = Math.max(1, Math.min(3, ampleDisponible / caixa.width, altDisponible / caixa.height));
+    const sobra = ampleDisponible / factor - caixa.width;
+    if (sobra < 4) break;
+    col = Math.min(420, col + sobra / (n + g * 1.1));
+    scroll.style.setProperty('--col', `${col.toFixed(1)}px`);
+  }
+  const caixa = mida();
+  factor = Math.max(1, Math.min(3, ampleDisponible / caixa.width, altDisponible / caixa.height));
+  // Si sobra alçada, l'arbre s'estira perquè ocupi tota la pantalla.
+  const arbreEl = tot.querySelector('.quadre-arbre');
+  const sobraAlt = altDisponible / factor - caixa.height;
+  if (arbreEl && sobraAlt > 8) arbreEl.style.minHeight = `${arbreEl.getBoundingClientRect().height + sobraAlt - 4}px`;
+  tot.style.zoom = factor.toFixed(3);
 }
 addEventListener('resize', () => ajustarQuadreComplet());
 
