@@ -7,6 +7,7 @@ import { llegirPartides } from './domini/partides.js';
 import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } from './actualitzacio.js';
 import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, progresFases, liniaTemps, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
+import { tocarFanfara, aturarFanfara, festa } from './celebracio.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -545,7 +546,7 @@ function pintar() {
   );
   if (!potCrear() && ['inscripcions', 'opcions'].includes(ui.pantalla)) ui.pantalla = 'inici';
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
-  document.body.classList.toggle('ample', ui.pantalla === 'joc' && !!torneig && esPantallaAmple());
+  document.body.classList.toggle('ample', ['joc', 'campio'].includes(ui.pantalla) && !!torneig && esPantallaAmple());
   const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, estadistiques: pantallaEstadistiques, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
   app.querySelectorAll('.quadre-scroll').forEach((e, i) => scrolls[i] && ([e.scrollLeft, e.scrollTop] = scrolls[i]));
@@ -561,6 +562,7 @@ function pintar() {
   if (nouComplet && scrollComplet) [nouComplet.scrollLeft, nouComplet.scrollTop] = scrollComplet;
   if (!nouComplet && ui.quadreComplet && ui.pantalla !== 'joc') tancarQuadreComplet();
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
+  actualitzarCelebracio();
 }
 
 // Torneigs en joc ara mateix (per seguir-los des de l'inici): { estat, llista, quan }
@@ -928,7 +930,7 @@ function pantallaJoc() {
       <div class="caixa ara centre">
         <div class="etiqueta-ara">🏆 Campió</div>
         <h2>${escapar(c.nom(c.campio))}</h2>
-        <button class="btn btn-principal" data-accio="veure-campio">Veure el podi</button>
+        <button class="btn btn-principal" data-accio="veure-campio">🎉 Veure la celebració</button>
         ${mestre && !vistaHistorial && !consulta ? '<div class="separa-finalitzar"><button class="btn btn-secundari btn-petit" data-accio="finalitzar">🏁 Finalitzar torneig</button></div>' : ''}
       </div>`;
   } else {
@@ -1183,9 +1185,6 @@ function arbre(c, { senseGrups = false } = {}) {
     const md = ronda.partits[0].millorDe > 1 ? '<small>al millor de 3</small>' : '';
     return `<div class="qd-ronda ${r > 0 ? 'amb-entrada' : ''} ${final ? 'final' : ''}"><div class="qd-titol">${NOM_FASE[ronda.fase]}${md}</div><div class="qd-cos">${cos}</div></div>`;
   });
-  const campio = q.campio
-    ? `<div class="qd-campio-nom ${q.campio === ui.equipMarcat ? 'marcat' : ''}" data-accio="marcar-equip" data-equip="${q.campio}">🏆<br>${escapar(c.nom(q.campio))}</div>`
-    : '<div class="qd-campio-nom buit">🏆<br>?</div>';
   const tercer = q.tercer
     ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${rondes.length - 1} + ${ambGrups ? "var(--colg)" : "0px"} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
     : '';
@@ -1197,7 +1196,6 @@ function arbre(c, { senseGrups = false } = {}) {
       <div class="quadre-arbre" style="--alt:${alt}px">
         ${ambGrups ? columnaGrups(c) : ''}
         ${columnes.join('')}
-        <div class="qd-ronda qd-col-campio amb-entrada"><div class="qd-titol">Campió</div><div class="qd-cos"><div class="qd-parella sola"><div class="qd-casella">${campio}</div></div></div></div>
       </div>
       ${tercer}
       </div>
@@ -1231,29 +1229,66 @@ function taulesGrups(c) {
 }
 
 
+// La pantalla del campió és la del torneig amb la celebració a sobre (a pantalla completa).
 function pantallaCampio() {
-  if (!torneig) return pantallaJoc();
-  const c = calcular(torneig);
-  if (!c.campio) {
+  if (!torneig || !calcular(torneig).campio) {
     ui.pantalla = 'joc';
-    return pantallaJoc();
   }
+  return pantallaJoc();
+}
+
+/** Mostra o treu la celebració. No es torna a crear en cada repintada (si no, el confeti tornaria a començar). */
+function actualitzarCelebracio() {
+  const c = ui.pantalla === 'campio' && torneig ? calcular(torneig) : null;
+  let capa = document.getElementById('celebracio');
+  if (!c?.campio) {
+    if (capa) {
+      capa.remove();
+      aturarFanfara();
+    }
+    document.body.classList.remove('celebrant');
+    return;
+  }
+  const clau = `${torneig.codi ?? ''}|${c.campio}`;
+  if (capa?.dataset.clau === clau) return;
+  capa?.remove();
   const p = podi(c);
   const llocs = [];
-  if (p.segon) llocs.push(`🥈 ${escapar(c.nom(p.segon))}`);
-  if (p.tercer) llocs.push(`🥉 ${escapar(c.nom(p.tercer))}`);
-  return `
-    <div class="campio">
-      <div class="nom-torneig-campio">${escapar(nomTorneig(torneig))}</div>
-      <h1>🏆 CAMPIONS!</h1>
-      <div class="nom-campio">${escapar(c.nom(c.campio))}</div>
-      ${llocs.length ? `<div class="podi">${llocs.join('<br>')}</div>` : ''}
-      <div class="botonera">
-        <button class="btn btn-principal" data-accio="compartir-resultat">📤 Compartir el resultat</button>
-        <button class="btn btn-secundari" data-accio="veure-torneig">Veure el torneig</button>
+  if (p.segon) llocs.push(`<span>🥈 ${escapar(c.nom(p.segon))}</span>`);
+  if (p.tercer) llocs.push(`<span>🥉 ${escapar(c.nom(p.tercer))}</span>`);
+  capa = document.createElement('div');
+  capa.id = 'celebracio';
+  capa.className = 'celebracio';
+  capa.dataset.clau = clau;
+  capa.setAttribute('role', 'dialog');
+  capa.setAttribute('aria-label', 'Campions');
+  capa.innerHTML = `
+    ${festa()}
+    <button class="cel-tancar" data-accio="veure-torneig" aria-label="Tancar">✕</button>
+    <button class="cel-musica" data-accio="musica-campio" aria-label="Tornar a sonar la música" hidden>🔊 Música</button>
+    <div class="cel-contingut">
+      <div class="cel-torneig">${escapar(nomTorneig(torneig))}</div>
+      <div class="cel-copa">🏆</div>
+      <h1 class="cel-titol">CAMPIONS!</h1>
+      <div class="cel-nom">${escapar(c.nom(c.campio))}</div>
+      ${llocs.length ? `<div class="cel-podi">${llocs.join('')}</div>` : ''}
+      <div class="cel-botons">
+        <button class="btn btn-principal" data-accio="compartir-resultat">📤 Compartir</button>
         ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
+        <button class="btn btn-secundari" data-accio="veure-torneig">Tancar</button>
       </div>
     </div>`;
+  document.body.append(capa);
+  document.body.classList.add('celebrant');
+  sonarCelebracio();
+}
+
+function sonarCelebracio() {
+  tocarFanfara().then((sona) => {
+    const boto = document.querySelector('#celebracio .cel-musica');
+    if (boto) boto.hidden = false;
+    if (!sona && boto) boto.classList.add('crida');
+  });
 }
 
 // ---------- Modal ----------
@@ -1788,6 +1823,11 @@ const accions = {
   },
   'veure-torneig'() {
     ui.pantalla = 'joc';
+  },
+  'musica-campio'(el) {
+    el.classList.remove('crida');
+    sonarCelebracio();
+    return false;
   },
   finalitzar() {
     return finalitzarTorneig();
