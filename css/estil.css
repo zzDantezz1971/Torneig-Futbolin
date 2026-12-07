@@ -227,3 +227,9 @@ tr.classificat td { color: var(--verd); }
 /* Historial */
 .podi-curt { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; }
 .podi-curt b { color: var(--or); }
+
+/* Desar i modificar resultats */
+.partit-botons { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+.partit-botons .btn { min-width: 130px; }
+.detall-partides { text-align: center; color: var(--suau); font-size: 14px; margin-top: 4px; }
+.fila-partida .num small { font-size: 10px; }

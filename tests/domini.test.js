@@ -243,3 +243,16 @@ test('podi: amb final i 3r lloc, i amb lliga', async () => {
   const r = jugarTot(crearTorneig({ noms: ['a', 'b', 'c', 'd'], format: lliga, millorDe: UN, tercerLloc: false, aleatori: llavor(2) }));
   assert.deepEqual(podi(r.c), { campio: 'e1', segon: 'e2', tercer: 'e3' });
 });
+
+test('llegir les caselles d\'un enfrontament', async () => {
+  const { llegirPartides } = await import('../js/domini/partides.js');
+  assert.deepEqual(llegirPartides([['6', '5']], 1), { partides: [[6, 5]] });
+  assert.match(llegirPartides([['', '']], 1).error, /Apunta/);
+  assert.match(llegirPartides([['6', '']], 1).error, /Falten gols/);
+  assert.match(llegirPartides([['6', '4']], 1).error, /sumar 11/);
+  // Al millor de 3: a mitges es pot desar; una tercera partida sobrant, no; un forat, tampoc.
+  assert.deepEqual(llegirPartides([['6', '5'], ['', ''], ['', '']], 3), { partides: [[6, 5]] });
+  assert.deepEqual(llegirPartides([['6', '5'], ['3', '8'], ['7', '4']], 3).partides.length, 3);
+  assert.match(llegirPartides([['6', '5'], ['7', '4'], ['0', '11']], 3).error, /no cal/);
+  assert.equal(llegirPartides([['6', '5'], ['', ''], ['7', '4']], 3).fila, 1);
+});

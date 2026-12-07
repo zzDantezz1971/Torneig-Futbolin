@@ -41,3 +41,30 @@ export function resumEnfrontament(partides, millorDe) {
   }
   return r;
 }
+
+/**
+ * Llegeix el que s'ha escrit a les caselles d'un enfrontament: files = [[golsA, golsB], ...] (textos).
+ * Retorna { partides } si és correcte, o { error, fila } si no.
+ * Al millor de 3 es pot desar a mitges (per exemple, només la primera partida).
+ */
+export function llegirPartides(files, millorDe) {
+  const buit = (v) => String(v ?? '').trim() === '';
+  const partides = [];
+  for (let i = 0; i < files.length; i++) {
+    const [a, b] = files[i];
+    if (buit(a) && buit(b)) {
+      const despres = files.slice(i + 1).findIndex(([x, y]) => !buit(x) || !buit(y));
+      if (despres >= 0) return { error: `Falta el resultat de la partida ${i + 1}.`, fila: i };
+      break;
+    }
+    if (buit(a) || buit(b)) return { error: 'Falten gols per apuntar.', fila: i };
+    const error = validarPartida(a, b);
+    if (error) return { error, fila: i };
+    if (resumEnfrontament(partides, millorDe).guanyador) {
+      return { error: `La partida ${i + 1} no cal: l'enfrontament ja té guanyador.`, fila: i };
+    }
+    partides.push([Number(a), Number(b)]);
+  }
+  if (!partides.length) return { error: 'Apunta el resultat abans de desar.', fila: 0 };
+  return { partides };
+}

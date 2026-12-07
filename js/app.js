@@ -3,7 +3,7 @@
 import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from './domini/util.js';
 import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
-import { validarPartida } from './domini/partides.js';
+import { llegirPartides } from './domini/partides.js';
 import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -56,6 +56,7 @@ const ui = {
   pestanya: 'partits',
   formatTriat: null,
   enLinia: null,
+  editant: new Set(), // partits jugats que s'estan modificant
   campioMostrat: undefined,
 };
 
@@ -534,27 +535,39 @@ function targetaPartit(c, p) {
     id
       ? `<span class="nom ${p.guanyador === id ? 'guanyador' : ''}">${enllacEquip(c, id)}</span>`
       : `<span class="nom pendent">Per decidir</span>`;
-  let files = '';
-  if (p.a && p.b && (mestre || p.partides.length)) {
-    const quantes = p.acabat || !mestre ? p.partides.length : Math.min(p.millorDe, p.partides.length + 1);
-    for (let i = 0; i < quantes; i++) {
+  const editable = mestre && p.a && p.b && (!p.acabat || ui.editant.has(p.id));
+  let cos = '';
+  if (editable) {
+    let files = '';
+    for (let i = 0; i < p.millorDe; i++) {
       const [ga, gb] = p.partides[i] ?? ['', ''];
       const camp = (valor, costat) =>
-        `<input class="gols" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" ${mestre ? '' : 'disabled'} aria-label="Gols">`;
+        `<input class="gols" type="number" inputmode="numeric" min="0" max="11" data-i="${i}" data-costat="${costat}" value="${valor}" aria-label="Gols">`;
       files += `
-        <div class="fila-partida">
-          <span class="num">${p.millorDe > 1 ? `P${i + 1}` : ''}</span>
+        <div class="fila-partida" data-fila="${i}">
+          <span class="num">${p.millorDe > 1 ? `P${i + 1}${i === 2 ? '<br><small>si cal</small>' : ''}` : ''}</span>
           ${camp(ga, 0)}<span class="separador">–</span>${camp(gb, 1)}<span></span>
         </div>`;
     }
+    cos = `
+      <div class="files-partides">${files}</div>
+      <div class="error"></div>
+      <div class="partit-botons">
+        ${ui.editant.has(p.id) ? '<button class="btn btn-secundari btn-petit" data-accio="cancellar">Cancel·lar</button>' : ''}
+        <button class="btn btn-principal btn-petit" data-accio="desar-partit">✔ Desar</button>
+      </div>
+      ${p.partides.length ? '<div class="partit-accions"><button class="btn-text" data-accio="esborrar">Esborrar resultat</button></div>' : ''}`;
+  } else {
+    if (p.millorDe > 1 && p.partides.length) {
+      cos += `<div class="detall-partides">${p.partides.map(([a, b]) => `${a}-${b}`).join(' · ')}</div>`;
+    }
+    if (mestre && p.acabat) cos += '<div class="partit-accions"><button class="btn-text" data-accio="modificar">✏️ Modificar</button></div>';
   }
   return `
     <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
       <div class="partit-cap"><span>${nomFase(p)}${p.millorDe > 1 ? ' · al millor de 3' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
       <div class="partit-equips">${costat(p.a)}<span class="marcador">${marcador(p)}</span>${costat(p.b)}</div>
-      ${files ? `<div class="files-partides">${files}</div>` : ''}
-      <div class="error"></div>
-      ${mestre && p.partides.length ? `<div class="partit-accions"><button class="btn-text" data-accio="esborrar">Esborrar resultat</button></div>` : ''}
+      ${cos}
     </div>`;
 }
 
@@ -612,7 +625,7 @@ function pantallaJoc() {
       ${
         c.pendents
           ? `<div class="xifres">
-              <div class="xifra">Falten<b>${c.pendents} partits</b></div>
+              <div class="xifra">Falten<b>${c.pendents} ${c.pendents === 1 ? "partit" : "partits"}</b></div>
               <div class="xifra">Fi prevista<b id="hora-fi">${horaFi(c)}</b></div>
             </div>`
           : '<div class="xifres"><div class="xifra"><b>Torneig acabat</b></div></div>'
@@ -935,11 +948,21 @@ const accions = {
   },
   esborrar(el) {
     const id = el.closest('.partit').dataset.partit;
-    const p = calcular(torneig).perId.get(id);
-    if (!p || !confirm('Vols esborrar el resultat d\'aquest partit?')) return false;
-    torneig = desarResultat(torneig, p, []);
-    desarTorneig();
+    const abans = calcular(torneig);
+    const p = abans.perId.get(id);
+    if (!p || !confirm("Vols esborrar el resultat d'aquest partit?")) return false;
+    if (!aplicarResultat(abans, p, [])) return false;
   },
+  'desar-partit'(el) {
+    if (!desarPartit(el.closest('.partit'))) return false;
+  },
+  modificar(el) {
+    ui.editant.add(el.closest('.partit').dataset.partit);
+  },
+  cancellar(el) {
+    ui.editant.delete(el.closest('.partit').dataset.partit);
+  },
+
   'veure-campio'() {
     ui.pantalla = 'campio';
   },
@@ -986,51 +1009,45 @@ document.addEventListener('change', (ev) => {
     pintar();
     return;
   }
-  if (el.classList.contains('gols')) entrarGols(el);
 });
 
-/** Llegeix les caselles de gols d'un partit i, si tot és correcte, desa el resultat. */
-function entrarGols(el) {
-  const targeta = el.closest('.partit');
-  const p = calcular(torneig).perId.get(targeta.dataset.partit);
-  if (!p) return;
-  const caselles = [...targeta.querySelectorAll('.gols')];
+/** Desa el resultat escrit a la targeta d'un partit (en prémer "Desar"). */
+function desarPartit(targeta) {
+  const abans = calcular(torneig);
+  const p = abans.perId.get(targeta.dataset.partit);
+  if (!p) return false;
   const files = [];
-  for (const c of caselles) {
+  for (const c of targeta.querySelectorAll('.gols')) {
     c.classList.remove('malament');
-    (files[c.dataset.i] ??= [])[c.dataset.costat] = c;
+    (files[c.dataset.i] ??= [])[c.dataset.costat] = c.value;
   }
-  const partides = [];
-  let error = null;
-  let incompleta = false;
-  for (const [ca, cb] of files) {
-    const a = ca.value.trim();
-    const b = cb.value.trim();
-    if (a === '' && b === '') break;
-    if (a === '' || b === '') {
-      const ple = a === '' ? cb : ca;
-      if (Number(ple.value) > 11 || Number(ple.value) < 0) {
-        error = 'Un equip no pot fer més de 11 gols.';
-        ple.classList.add('malament');
-      }
-      incompleta = true;
-      break;
-    }
-    error = validarPartida(a, b);
-    if (error) {
-      ca.classList.add('malament');
-      cb.classList.add('malament');
-      break;
-    }
-    partides.push([Number(a), Number(b)]);
+  const r = llegirPartides(files, p.millorDe);
+  if (r.error) {
+    targeta.querySelector('.error').textContent = r.error;
+    targeta.querySelectorAll(`[data-fila="${r.fila}"] .gols`).forEach((c) => c.classList.add('malament'));
+    return false;
   }
-  targeta.querySelector('.error').textContent = error ?? '';
-  if (error || incompleta) return;
-  if (JSON.stringify(partides) === JSON.stringify(p.partides)) return;
-  torneig = desarResultat(torneig, p, partides);
+  return aplicarResultat(abans, p, r.partides);
+}
+
+/** Desa (o esborra) un resultat; si fa canviar creuaments ja jugats, ho avisa abans. */
+function aplicarResultat(abans, p, partides) {
+  const nou = desarResultat(torneig, p, partides);
+  const despres = calcular(nou);
+  const perduts = abans.partits.filter((x) => x.id !== p.id && x.acabat && !despres.perId.get(x.id)?.acabat).length;
+  if (
+    perduts &&
+    !confirm(
+      `Aquest canvi fa variar els creuaments: ${perduts === 1 ? '1 resultat posterior deixarà' : `${perduts} resultats posteriors deixaran`} de valer i s'haurà de tornar a jugar. Vols continuar?`,
+    )
+  ) {
+    return false;
+  }
+  torneig = nou;
+  ui.editant.delete(p.id);
   desarTorneig();
   comprovarCampio();
-  pintar();
+  return true;
 }
 
 // Passar a la casella següent amb "Intro" al teclat del mòbil.
