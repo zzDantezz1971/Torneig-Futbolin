@@ -366,12 +366,20 @@ body.sense-scroll { overflow: hidden; }
 .dir-gols { min-width: 62px; font-size: 54px; font-weight: 900; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
 .dir-sep { font-size: 40px; color: var(--or); font-weight: 900; }
 .dir-boto {
-    width: 48px; height: 48px; border-radius: 50%; border: 2px solid #555; background: #222; color: var(--text);
-    font-size: 28px; font-weight: 900; line-height: 1; cursor: pointer; font-family: inherit; touch-action: manipulation;
+    width: 38px; height: 38px; border-radius: 50%; border: 2px solid #555; background: #222; color: var(--text);
+    font-size: 22px; font-weight: 900; line-height: 1; cursor: pointer; font-family: inherit; touch-action: manipulation;
 }
-.dir-boto.mes { width: 58px; height: 58px; border-color: var(--or); background: var(--or); color: #111; font-size: 34px; }
+.dir-boto.mes { width: 46px; height: 46px; border-color: var(--or); background: var(--or); color: #111; font-size: 28px; }
 .dir-boto:disabled { opacity: 0.3; cursor: default; }
-.dir-anteriors { margin-top: 8px; font-size: 14px; color: var(--suau); }
+.dir-partides { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.dir-partida { flex: 1; min-width: 92px; max-width: 170px; background: #222429; border: 1px solid #3a3a3a; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dir-partida.ara { border-color: var(--vermell); }
+.dir-partida-num { font-size: 11px; font-weight: 900; text-transform: uppercase; color: var(--suau); letter-spacing: 0.5px; }
+.dir-partida.ara .dir-partida-num { color: var(--vermell); }
+.dir-partida-res { font-size: 24px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+.dir-partida-res b { font-weight: 900; color: var(--suau); }
+.dir-partida-res b.guanya { color: var(--or); }
+.dir-partida-guanyador { font-size: 12px; color: var(--suau); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
 /* ---------- Estadístiques ---------- */

@@ -767,7 +767,7 @@ function blocDirecte(c, p) {
   const titol = acabat
     ? `Enfrontament acabat${mestre ? ': prem Desar' : ''}`
     : p.millorDe > 1
-      ? `Partida ${numPartida} · ${resum.guanyadesA}-${resum.guanyadesB}`
+      ? `Partida ${numPartida} · partides ${resum.guanyadesA}-${resum.guanyadesB}`
       : '';
   const gols = (costat, valor) =>
     mestre
@@ -779,7 +779,20 @@ function blocDirecte(c, p) {
           </div>
         </div>`
       : `<div class="dir-equip"><span class="dir-gols">${valor}</span></div>`;
-  const anteriors = d.partides.length ? `<div class="dir-anteriors">${d.partides.map(([a, b], i) => `P${i + 1}: ${a}-${b}`).join(' · ')}</div>` : '';
+  // Al millor de 3: totes les partides, les jugades amb el resultat i la que es juga ara.
+  let anteriors = '';
+  if (p.millorDe > 1) {
+    const caselles = d.partides.map(
+      ([a, b], i) => `
+        <div class="dir-partida">
+          <span class="dir-partida-num">Partida ${i + 1}</span>
+          <span class="dir-partida-res"><b class="${a > b ? 'guanya' : ''}">${a}</b> – <b class="${b > a ? 'guanya' : ''}">${b}</b></span>
+          <span class="dir-partida-guanyador">${escapar(c.nom(a > b ? p.a : p.b))}</span>
+        </div>`,
+    );
+    if (!acabat) caselles.push(`<div class="dir-partida ara"><span class="dir-partida-num">Partida ${numPartida}</span><span class="dir-partida-res">${d.a} – ${d.b}</span><span class="dir-partida-guanyador">en joc</span></div>`);
+    anteriors = `<div class="dir-partides">${caselles.join('')}</div>`;
+  }
   const enMarxa = d.a + d.b > 0 || d.partides.length;
   if (!mestre && !enMarxa) return '';
   return `
