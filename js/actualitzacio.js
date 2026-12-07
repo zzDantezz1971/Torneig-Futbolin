@@ -6,7 +6,7 @@
 // IMPORTANT: a cada canvi publicat cal pujar VERSIO_APP i posar el mateix text a versio.txt
 // (tests/versio.test.js comprova que coincideixen).
 
-export const VERSIO_APP = '2026-12-07.14';
+export const VERSIO_APP = '2026-12-07.15';
 
 const FITXERS = [
   './',
@@ -28,6 +28,12 @@ const FITXERS = [
   'js/vendor/firebase.js',
   'js/vendor/qrcode.js',
   'manifest.json',
+  'icon-192.png?v=2',
+  'icon-512.png?v=2',
+  'icon-maskable-192.png?v=2',
+  'icon-maskable-512.png?v=2',
+  'apple-touch-icon.png?v=2',
+  'favicon.ico?v=2',
 ];
 
 export async function versioPublicada() {
