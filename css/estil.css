@@ -322,3 +322,4 @@ body.sense-scroll { overflow: hidden; }
 }
 .xip.activa { background: var(--or); border-color: var(--or); color: #111; }
 .nota-consulta { font-size: 13px; margin: 14px 0 0; text-align: center; }
+.btn-tancar-modal { margin-top: 22px; }

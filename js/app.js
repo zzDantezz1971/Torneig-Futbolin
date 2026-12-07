@@ -988,7 +988,7 @@ async function modalMenu() {
       <p>Aquest dispositiu està en <b>mode consulta</b>: veu el torneig <b>${escapar(consulta?.codi ?? '')}</b> en directe, però no pot apuntar resultats.</p>
       <div class="botonera" style="flex-direction:column">
         <button class="btn btn-secundari" data-accio="fer-me-mestre">🔑 Passar a ser el màster (cal el PIN)</button>
-        <button class="btn btn-secundari" data-accio="anar-inici">← Sortir</button>
+        <button class="btn btn-secundari" data-accio="anar-inici">← Sortir del torneig</button>
       </div>`);
     return;
   }
