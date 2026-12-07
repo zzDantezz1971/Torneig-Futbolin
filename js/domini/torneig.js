@@ -331,3 +331,36 @@ export function quadreEliminatoria(calcul) {
   }
   return { rondes, tercer: calcul.perId.get('T') ?? null, campio: calcul.campio };
 }
+
+/**
+ * Fitxa d'un equip: partits jugats (en ordre), estadístiques de tot el torneig i com està ara.
+ * estat: 'campio' | 'eliminat' | 'en-joc' | 'acabat'; proper: el pròxim partit que té a la cua (o null).
+ */
+export function fitxaEquip(calcul, id) {
+  const partits = historial(calcul, id).sort((x, y) => (x.hora ?? 0) - (y.hora ?? 0));
+  const f = { partits, jugats: partits.length, guanyats: 0, perduts: 0, partidesGuanyades: 0, partidesPerdudes: 0, golsFavor: 0, golsContra: 0 };
+  for (const p of partits) {
+    const esA = p.a === id;
+    if (p.guanyador === id) f.guanyats++;
+    else f.perduts++;
+    for (const [ga, gb] of p.partides) {
+      const [meus, seus] = esA ? [ga, gb] : [gb, ga];
+      f.golsFavor += meus;
+      f.golsContra += seus;
+      if (meus > seus) f.partidesGuanyades++;
+      else f.partidesPerdudes++;
+    }
+  }
+  f.proper = calcul.cua.find((p) => p.a === id || p.b === id) ?? null;
+  const perdutEliminatoria = partits.some((p) => p.fase !== 'grups' && p.fase !== 'tercer' && p.guanyador !== id);
+  if (calcul.campio === id) f.estat = 'campio';
+  else if (perdutEliminatoria || (calcul.grupsAcabats && !f.proper && !calcul.campio && !partits.some((p) => p.fase !== 'grups'))) f.estat = 'eliminat';
+  else if (calcul.campio || (!f.proper && calcul.pendents === 0)) f.estat = 'acabat';
+  else f.estat = 'en-joc';
+  f.grup = null;
+  (calcul.classificacions ?? []).forEach((files, g) => {
+    const fila = files.find((x) => x.id === id);
+    if (fila) f.grup = { grup: g, posicio: fila.posicio, punts: fila.punts };
+  });
+  return f;
+}

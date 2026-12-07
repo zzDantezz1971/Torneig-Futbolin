@@ -32,7 +32,8 @@ Amb el **PIN** del màster, un altre dispositiu pot passar a portar el torneig.
 
 Una tauleta de consulta en horitzontal mostra el **mode TV**: a dalt el partit que es juga en gran (amb el
 marcador en directe) i a sota un panell que canvia sol cada 10 segons (classificacions, propers partits, últims resultats i,
-un cop acabada la fase de grups o la lliga, el quadre). A sota hi ha el nom de cada panell: el que es veu es va omplint de daurat fins que passa al següent, i tocant-ne un es tria.
+un cop acabada la fase de grups o la lliga, el quadre). A sota hi ha el nom de cada panell: el que es veu es va omplint de daurat fins que passa al següent, i tocant-ne un es tria. Tocant qualsevol equip s'obre la seva **fitxa**: estat (en joc, eliminat,
+campió), posició al grup, partits guanyats i perduts, gols a favor i en contra, el pròxim partit i tots els que ha jugat.
 
 - `js/sincro.js`: connexió amb Firebase Realtime Database (projecte `torneig-futboli`).
 - `database.rules.json`: regles de la base de dades (cal copiar-les a la consola de Firebase:

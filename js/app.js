@@ -5,7 +5,7 @@ import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
 import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } from './actualitzacio.js';
-import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, progresFases, liniaTemps, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, progresFases, liniaTemps, camiDelCampio, fitxaEquip, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { tocarFanfara, aturarFanfara, festa } from './celebracio.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
@@ -1036,6 +1036,11 @@ function pantallaJoc() {
 // partits, últims resultats i quadre).
 
 const SEGONS_PANELL_TV = 10;
+
+/** Nom d'equip que es pot tocar per obrir-ne la fitxa. */
+function nomTV(c, id, classe = '') {
+  return `<span class="tv-equip ${classe}" data-accio="marcar-equip" data-equip="${id}">${escapar(c.nom(id))}</span>`;
+}
 let rellotgeTV = null;
 let iniciPanellTV = Date.now(); // quan s'ha mostrat el panell actual (per a la barra que es va omplint)
 
@@ -1049,7 +1054,7 @@ function nomFaseTV(p) {
 
 function heroTV(c) {
   if (c.campio) {
-    return `<div class="tv-hero tv-campio"><div class="tv-etq">🏆 Campions</div><div class="tv-campio-nom">${escapar(c.nom(c.campio))}</div>
+    return `<div class="tv-hero tv-campio"><div class="tv-etq">🏆 Campions</div><div class="tv-campio-nom">${nomTV(c, c.campio)}</div>
       <button class="btn btn-principal" data-accio="veure-campio">🎉 Veure la celebració</button></div>`;
   }
   const p = c.ara;
@@ -1079,7 +1084,7 @@ function heroTV(c) {
   const etiqueta = resum?.guanyador ? 'Partit acabat' : enMarxa ? '<span class="punt-viu"></span> En directe' : 'Ara juguen';
   return `<div class="tv-hero ${enMarxa && !resum?.guanyador ? 'viu' : ''}">
     <div class="tv-etq">${etiqueta} · ${escapar(nomFaseTV(p))}</div>
-    <div class="tv-partit"><div class="tv-eq">${escapar(c.nom(p.a))}</div>${centre}<div class="tv-eq">${escapar(c.nom(p.b))}</div></div>
+    <div class="tv-partit"><div class="tv-eq">${nomTV(c, p.a)}</div>${centre}<div class="tv-eq">${nomTV(c, p.b)}</div></div>
     ${sota}${seguent}
   </div>`;
 }
@@ -1095,7 +1100,7 @@ function panellsTV(c, teGrups, teQuadre) {
       const linies = files
         .map((f) => {
           const dg = f.golsFavor - f.golsContra;
-          return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${f.golsFavor}</td><td>${f.golsContra}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
+          return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}" data-accio="marcar-equip" data-equip="${f.id}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${f.golsFavor}</td><td>${f.golsContra}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
         })
         .join('');
       panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`, curt]);
@@ -1108,7 +1113,7 @@ function panellsTV(c, teGrups, teQuadre) {
     panells.push([
       'Propers partits',
       `<div class="tv-llista">${propers
-        .map((p) => `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span>${p.a ? escapar(c.nom(p.a)) : `<i class="suau">${escapar(p.etiquetaA ?? 'Per decidir')}</i>`}</span><span class="suau">vs</span><span>${p.b ? escapar(c.nom(p.b)) : `<i class="suau">${escapar(p.etiquetaB ?? 'Per decidir')}</i>`}</span></div>`)
+        .map((p) => `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span>${p.a ? nomTV(c, p.a) : `<i class="suau">${escapar(p.etiquetaA ?? 'Per decidir')}</i>`}</span><span class="suau">vs</span><span>${p.b ? nomTV(c, p.b) : `<i class="suau">${escapar(p.etiquetaB ?? 'Per decidir')}</i>`}</span></div>`)
         .join('')}</div>`,
       '⏭️ Propers partits',
     ]);
@@ -1120,7 +1125,7 @@ function panellsTV(c, teGrups, teQuadre) {
       `<div class="tv-llista">${jugats
         .map(({ partit: p }) => {
           const [ga, gb] = p.millorDe === 1 ? p.partides[0] : [p.resum.guanyadesA, p.resum.guanyadesB];
-          return `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span class="${p.guanyador === p.a ? 'tv-guanya' : ''}">${escapar(c.nom(p.a))}</span><b class="tv-res">${ga} – ${gb}</b><span class="${p.guanyador === p.b ? 'tv-guanya' : ''}">${escapar(c.nom(p.b))}</span></div>`;
+          return `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span>${nomTV(c, p.a, p.guanyador === p.a ? 'tv-guanya' : '')}</span><b class="tv-res">${ga} – ${gb}</b><span>${nomTV(c, p.b, p.guanyador === p.b ? 'tv-guanya' : '')}</span></div>`;
         })
         .join('')}</div>`,
       '📋 Últims resultats',
@@ -1145,7 +1150,7 @@ function pantallaTV(c, teGrups, teQuadre) {
       ${
         panells.length
           ? `<div class="tv-panells">${panells
-              .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span></div><div class="tv-cos">${cos}</div></section>`)
+              .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span><span class="tv-pista">👆 Toca un equip per veure els seus partits</span></div><div class="tv-cos">${cos}</div></section>`)
               .join('')}</div>
             ${panells.length > 1 ? `<div class="tv-punts" style="--temps:${SEGONS_PANELL_TV}s">${panells.map(([, , curt], i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" style="--retard:-${Math.min(SEGONS_PANELL_TV, (Date.now() - iniciPanellTV) / 1000).toFixed(2)}s">${escapar(curt)}</button>`).join('')}</div>` : ''}`
           : ''
@@ -1182,6 +1187,22 @@ function ajustarTV() {
     const dins = cos.firstElementChild;
     if (!dins) continue;
     dins.style.zoom = '';
+    // Quadre: les columnes s'eixamplen perquè cap nom no se surti de la seva casella.
+    const scroll = dins.querySelector('.quadre-scroll');
+    if (scroll) {
+      scroll.style.removeProperty('--col');
+      scroll.style.removeProperty('--colg');
+      let falta = 0;
+      let faltaGrups = 0;
+      for (const fila of scroll.querySelectorAll('.qd-fila, .qd-grup-titol')) {
+        const f = fila.scrollWidth - fila.clientWidth;
+        if (fila.closest('.qd-col-grups')) faltaGrups = Math.max(faltaGrups, f);
+        else falta = Math.max(falta, f);
+      }
+      const estil = getComputedStyle(scroll);
+      if (falta > 0) scroll.style.setProperty('--col', `${parseFloat(estil.getPropertyValue('--col')) + falta + 4}px`);
+      if (faltaGrups > 0) scroll.style.setProperty('--colg', `${parseFloat(estil.getPropertyValue('--colg')) + faltaGrups + 4}px`);
+    }
     const ample = cos.clientWidth;
     const alt = cos.clientHeight;
     const w = dins.scrollWidth;
@@ -1587,17 +1608,48 @@ function tancarModal() {
 
 function modalHistorial(id) {
   const c = calcular(torneig);
-  const partits = historial(c, id);
-  const files = partits
+  const f = fitxaEquip(c, id);
+  const estats = {
+    campio: '<span class="fe-estat campio">🏆 Campió</span>',
+    eliminat: '<span class="fe-estat fora">Eliminat</span>',
+    acabat: '<span class="fe-estat">Torneig acabat</span>',
+    'en-joc': '<span class="fe-estat viu">● Segueix en joc</span>',
+  };
+  const dg = f.golsFavor - f.golsContra;
+  const xifra = (valor, nom, classe = '') => `<div class="fe-xifra ${classe}"><b>${valor}</b><span>${nom}</span></div>`;
+  const ambPartides = f.partits.some((p) => p.millorDe > 1);
+  const grup = f.grup
+    ? `<div class="fe-grup">${c.classificacions.length > 1 ? `Grup ${LLETRES_GRUP[f.grup.grup]}` : 'Lliga'}: <b>${f.grup.posicio}r</b> amb ${f.grup.punts} ${f.grup.punts === 1 ? 'punt' : 'punts'}</div>`
+    : '';
+  const files = f.partits
     .map((p) => {
       const esA = p.a === id;
       const rival = esA ? p.b : p.a;
-      const resultat = p.partides.map(([a, b]) => (esA ? `${a}-${b}` : `${b}-${a}`)).join(', ');
       const guanyat = p.guanyador === id;
-      return `<li><span>${escapar(nomFase(p))} · vs <strong>${escapar(c.nom(rival))}</strong></span><span><span class="${guanyat ? 'guanyat' : 'perdut'}">${guanyat ? 'V' : 'D'}</span> ${resultat}</span></li>`;
+      const parts = p.partides.map(([a, b]) => (esA ? [a, b] : [b, a]));
+      const resultat = p.millorDe === 1 ? `${parts[0][0]}-${parts[0][1]}` : `${parts.filter(([m, s]) => m > s).length}-${parts.filter(([m, s]) => s > m).length}`;
+      const detall = p.millorDe > 1 ? `<small>${parts.map(([m, s]) => `${m}-${s}`).join(' · ')}</small>` : '';
+      return `<li class="fe-partit"><span class="fe-vd ${guanyat ? 'v' : 'd'}">${guanyat ? 'V' : 'D'}</span>
+        <span class="fe-rival"><small>${escapar(nomFase(p))}${p.hora ? ` · ${formatHora(new Date(p.hora))}` : ''}</small>vs <b>${escapar(c.nom(rival))}</b></span>
+        <span class="fe-res">${resultat}${detall}</span></li>`;
     })
     .join('');
-  obrirModal(`<h2>${escapar(c.nom(id))}</h2><ul class="llista-historial">${files || '<li class="suau">Encara no ha jugat cap partit.</li>'}</ul>`);
+  const proper = f.proper
+    ? `<div class="fe-proper">Pròxim partit: <b>${escapar(nomFase(f.proper))}</b> contra <b>${(f.proper.a === id ? f.proper.b : f.proper.a) ? escapar(c.nom(f.proper.a === id ? f.proper.b : f.proper.a)) : 'per decidir'}</b>${f.proper === c.ara ? ' · <span class="fe-ara">juga ara</span>' : ''}</div>`
+    : '';
+  obrirModal(`
+    <div class="fitxa-equip">
+      <div class="fe-cap"><h2>${escapar(c.nom(id))}</h2>${estats[f.estat] ?? ''}</div>
+      ${grup}
+      <div class="fe-xifres">
+        ${xifra(f.jugats, 'Jugats')}${xifra(f.guanyats, 'Guanyats', 'v')}${xifra(f.perduts, 'Perduts', 'd')}
+        ${ambPartides ? xifra(`${f.partidesGuanyades}-${f.partidesPerdudes}`, 'Partides') : ''}
+        ${xifra(f.golsFavor, 'Gols a favor')}${xifra(f.golsContra, 'Gols en contra')}${xifra(`${dg > 0 ? '+' : ''}${dg}`, 'Diferència')}
+      </div>
+      ${proper}
+      <h3 class="fe-titol">Partits jugats</h3>
+      <ul class="fe-llista">${files || '<li class="suau">Encara no ha jugat cap partit.</li>'}</ul>
+    </div>`);
 }
 
 function peuVersio() {
@@ -1983,6 +2035,10 @@ const accions = {
     }
   },
   'marcar-equip'(el) {
+    if (esModeTV()) {
+      modalHistorial(el.dataset.equip);
+      return false;
+    }
     ui.equipMarcat = ui.equipMarcat === el.dataset.equip ? null : el.dataset.equip;
   },
   'quadre-complet'() {

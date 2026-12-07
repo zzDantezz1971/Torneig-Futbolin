@@ -8,7 +8,7 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua, zonaClassificacio, progresFases, liniaTemps } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua, zonaClassificacio, progresFases, liniaTemps, fitxaEquip } from '../js/domini/torneig.js';
 import { estadistiques } from '../js/domini/estadistiques.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
@@ -409,4 +409,33 @@ test('estadístiques de diversos torneigs per nom d\'equip', () => {
   assert.ok(est[0].titols >= est[1].titols);
   const campio = est.find((e) => e.titols > 0);
   assert.ok(campio.palmares.some((p) => p.resultat === 'Campió'));
+});
+
+test("fitxa d'un equip: estadístiques de tot el torneig i estat", () => {
+  const format = generarFormats(6).find((f) => f.id === 'g6-k2'); // lliga de 6 i final
+  let e = crearTorneig({ noms: ['A', 'B', 'C', 'D', 'E', 'F'], format, millorDe: { ...UN, final: 3 }, tercerLloc: false, aleatori: llavor(2) });
+  // Juga tota la lliga: guanya sempre l'equip de la casella A, 6-5.
+  for (let i = 0; i < 100 && !calcular(e).grupsAcabats; i++) e = desarResultat(e, calcular(e).ara, [[6, 5]], Date.UTC(2026, 0, 1, 20, i));
+  let c = calcular(e);
+  const id = c.classificacions[0][0].id;
+  let f = fitxaEquip(c, id);
+  assert.equal(f.jugats, 5);
+  assert.equal(f.guanyats + f.perduts, 5);
+  assert.equal(f.golsFavor + f.golsContra, 55);
+  assert.equal(f.golsFavor, f.guanyats * 6 + f.perduts * 5);
+  assert.equal(f.grup.posicio, 1);
+  assert.equal(f.estat, 'en-joc');
+  assert.ok(f.proper && (f.proper.a === id || f.proper.b === id));
+  // L'últim de la lliga queda eliminat.
+  const ultim = c.classificacions[0].at(-1).id;
+  assert.equal(fitxaEquip(c, ultim).estat, 'eliminat');
+  // Final al millor de 3.
+  const fin = c.ara;
+  e = desarResultat(e, fin, [[6, 5], [5, 6], [6, 5]], Date.UTC(2026, 0, 1, 23, 0));
+  c = calcular(e);
+  f = fitxaEquip(c, fin.a);
+  assert.equal(f.estat, 'campio');
+  assert.equal(f.partidesGuanyades, f.guanyats + 1); // a la final, 2 partides guanyades i 1 de perduda
+  assert.equal(fitxaEquip(c, fin.b).estat, 'eliminat');
+  assert.equal(f.partits.at(-1).fase, 'final');
 });
