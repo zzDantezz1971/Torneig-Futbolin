@@ -312,3 +312,6 @@ body.sense-scroll { overflow: hidden; }
 @keyframes dialeg-entra { from { opacity: 0; transform: scale(0.92) translateY(10px); } }
 
 .separa-finalitzar { margin-top: 18px; padding-top: 14px; border-top: 1px solid #333; }
+.caixa-pin { margin-top: 14px; padding: 10px 12px; border: 1px solid #333; border-radius: 10px; background: #1b1c1f; }
+.fila-pin { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; color: var(--suau); font-size: 15px; }
+.fila-pin .pin { min-width: 64px; display: inline-block; }

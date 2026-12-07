@@ -957,7 +957,11 @@ async function modalMenu() {
         <div class="codi-gran">${xarxa.codi}</div>
         <div class="enllac-text">${escapar(enllac)}</div>
         <button class="btn btn-principal btn-ample" data-accio="compartir">📤 Compartir l'enllaç</button>
-        <p class="suau" style="font-size:14px;margin-top:14px">🔑 PIN de màster: <b class="pin">${xarxa.pin}</b><br>Amb aquest PIN, un altre dispositiu pot passar a portar el torneig (per exemple, si aquest es queda sense bateria). No el comparteixis amb tothom.</p>
+        <div class="caixa-pin">
+          <div class="fila-pin">🔑 PIN de màster: <b class="pin" data-pin="${xarxa.pin}">••••</b>
+            <button class="btn btn-secundari btn-petit" data-accio="mostrar-pin">Mostrar</button></div>
+          <p class="suau" style="font-size:13px;margin:6px 0 0">Amb el PIN, un altre dispositiu pot passar a portar el torneig (per exemple, si aquest es queda sense bateria). No el mostris a tothom.</p>
+        </div>
       </div>`;
   } else {
     compartir = `<p class="suau">Encara no hi ha connexió amb internet: el torneig només es veu en aquest dispositiu. Quan hi hagi connexió, es podrà compartir.</p>`;
@@ -1117,6 +1121,13 @@ const accions = {
         avisar('Ara aquest dispositiu és el màster del torneig.', { icona: '✅' });
       })
       .catch((error) => avisar(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut canviar el màster. Comprova la connexió.", { icona: '⚠️' }));
+    return false;
+  },
+  'mostrar-pin'(el) {
+    const pin = el.parentElement.querySelector('.pin');
+    const amagat = pin.textContent === '••••';
+    pin.textContent = amagat ? pin.dataset.pin : '••••';
+    el.textContent = amagat ? 'Amagar' : 'Mostrar';
     return false;
   },
   compartir() {
