@@ -680,15 +680,15 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .fitxa-equip h2 { margin: 0; font-size: 26px; color: var(--or); }
 .fe-cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .fe-estat { font-size: 14px; font-weight: 900; padding: 4px 12px; border-radius: 14px; background: #2a2b2f; color: var(--suau); }
-.fe-estat.campio { background: var(--or); color: #000; }
+.fe-estat.fe-campio { background: var(--or); color: #000; }
 .fe-estat.viu { color: #5bd65f; }
 .fe-estat.fora { color: #ff7b7b; }
 .fe-grup { margin-top: 6px; color: var(--suau); }
 .fe-grup b { color: var(--text); }
-.fe-xifres { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 14px 0; }
-.fe-xifra { background: #1b1c1f; border: 1px solid #333; border-radius: 12px; padding: 8px 6px; text-align: center; }
-.fe-xifra b { display: block; font-size: 26px; font-weight: 900; }
-.fe-xifra span { font-size: 12px; color: var(--suau); }
+.fe-xifres { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; margin: 14px 0; }
+.fe-xifra { background: #1b1c1f; border: 1px solid #333; border-radius: 10px; padding: 6px 3px; text-align: center; }
+.fe-xifra b { display: block; font-size: 22px; font-weight: 900; }
+.fe-xifra span { display: block; font-size: 11px; line-height: 1.15; color: var(--suau); }
 .fe-xifra.v b { color: #5bd65f; }
 .fe-xifra.d b { color: #ff7b7b; }
 .fe-proper { background: rgba(242, 169, 0, 0.12); border-left: 4px solid var(--or); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }

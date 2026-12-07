@@ -1647,7 +1647,7 @@ function modalHistorial(id) {
   const c = calcular(torneig);
   const f = fitxaEquip(c, id);
   const estats = {
-    campio: '<span class="fe-estat campio">🏆 Campió</span>',
+    campio: '<span class="fe-estat fe-campio">🏆 Campió</span>',
     eliminat: '<span class="fe-estat fora">Eliminat</span>',
     acabat: '<span class="fe-estat">Torneig acabat</span>',
     'en-joc': '<span class="fe-estat viu">● Segueix en joc</span>',
@@ -1680,7 +1680,7 @@ function modalHistorial(id) {
       ${grup}
       <div class="fe-xifres">
         ${xifra(f.jugats, 'Jugats')}${xifra(f.guanyats, 'Guanyats', 'v')}${xifra(f.perduts, 'Perduts', 'd')}
-        ${ambPartides ? xifra(`${f.partidesGuanyades}-${f.partidesPerdudes}`, 'Partides') : ''}
+        ${ambPartides ? xifra(`${f.partidesGuanyades}-${f.partidesPerdudes}`, 'Partides G-P') : ''}
         ${xifra(f.golsFavor, 'Gols a favor')}${xifra(f.golsContra, 'Gols en contra')}${xifra(`${dg > 0 ? '+' : ''}${dg}`, 'Diferència')}
       </div>
       ${proper}
