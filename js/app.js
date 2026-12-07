@@ -261,7 +261,9 @@ async function publicar() {
     }
     if (xarxa && mestre && torneig) {
       await s.publicar(xarxa.codi, torneig);
-      if (calcular(torneig).campio) {
+      if (!calcular(torneig).campio) {
+        await s.publicarEnJoc(xarxa.codi, { nom: nomTorneig(torneig), creat: torneig.creat, equips: torneig.equips.length });
+      } else {
         const resum = resumTorneig(torneig);
         const clau = xarxa.codi + JSON.stringify(resum);
         if (clau !== ultimResum) {
@@ -420,16 +422,42 @@ function pintar() {
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
 }
 
+// Torneigs en joc ara mateix (per seguir-los des de l'inici): { estat, llista, quan }
+let enJoc = null;
+
+function carregarEnJoc() {
+  if (enJoc?.estat === 'carregant' || (enJoc && Date.now() - enJoc.quan < 20000)) return;
+  enJoc = { estat: 'carregant', llista: enJoc?.llista ?? [], quan: Date.now() };
+  sincro()
+    .then((s) => s.llegirEnJoc())
+    .then((llista) => (enJoc = { estat: 'ok', llista, quan: Date.now() }))
+    .catch(() => (enJoc = { estat: 'error', llista: [], quan: Date.now() }))
+    .finally(() => ui.pantalla === 'inici' && pintar());
+}
+
+function botonsSeguir(principal) {
+  const classe = `btn ${principal ? 'btn-principal' : 'btn-secundari'}`;
+  if (!enJoc || enJoc.estat === 'carregant') return '<p class="suau centre buscant">Buscant torneigs en joc…</p>';
+  // Sense connexió no se sap: es deixa entrar el codi a mà.
+  if (enJoc.estat === 'error') return `<button class="${classe}" data-accio="anar-seguir">👀 Seguir un torneig</button>`;
+  const altres = enJoc.llista.filter((r) => r.codi !== xarxa?.codi || !torneig);
+  if (!altres.length) return '';
+  return altres
+    .map((r) => `<button class="${classe} btn-seguir" data-accio="seguir-codi" data-codi="${escapar(r.codi)}">👀 Seguir en directe<small>${escapar(r.nom)}</small></button>`)
+    .join('');
+}
+
 function pantallaInici() {
+  carregarEnJoc();
   return `
     <div class="inici">
       <div class="caixa">
         <h1>⚽ Torneig de Futbolí</h1>
         ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar: ${escapar(nomTorneig(torneig))}</button>` : ''}
         ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
-        <button class="btn ${potCrear() ? 'btn-secundari' : 'btn-principal'}" data-accio="anar-seguir">👀 Seguir un torneig</button>
+        ${botonsSeguir(!potCrear() && !torneig)}
         <button class="btn btn-secundari" data-accio="anar-historial">📜 Historial</button>
-        ${potCrear() ? '' : '<p class="suau nota-consulta">📱 Aquest dispositiu és de consulta: els torneigs es creen des del dispositiu màster.</p>'}
+        ${potCrear() ? '' : `<p class="suau nota-consulta">${enJoc?.estat === 'ok' && !botonsSeguir(false) ? 'Ara no hi ha cap torneig en joc.<br>' : ''}📱 Aquest dispositiu és de consulta: els torneigs es creen des del dispositiu màster.</p>`}
       </div>
     </div>`;
 }
@@ -1048,6 +1076,13 @@ function comprovarCampio() {
 }
 
 function esborrarTorneigLocal() {
+  // Si el torneig no s'ha acabat, deixa de sortir com a "en joc" als altres dispositius.
+  if (torneig && mestre && xarxa && !calcular(torneig).campio) {
+    const codi = xarxa.codi;
+    sincro()
+      .then((s) => s.esborrarResum(codi))
+      .catch(() => {});
+  }
   torneig = null;
   xarxa = null;
   deixarDeVigilar?.();
@@ -1139,6 +1174,12 @@ const accions = {
       document.getElementById('error-seguir').textContent = 'El codi té 5 lletres o números.';
       return false;
     }
+    history.replaceState(null, '', `?t=${codi}`);
+    entrarConsulta(codi);
+    return false;
+  },
+  'seguir-codi'(el) {
+    const codi = el.dataset.codi;
     history.replaceState(null, '', `?t=${codi}`);
     entrarConsulta(codi);
     return false;

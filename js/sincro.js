@@ -126,6 +126,8 @@ export async function ferMeMestre(codi, pin) {
 
 // ---------- Historial compartit ----------
 // historial/{codi} = resum d'un torneig acabat { nom, creat, equips, campio, segon, tercer }.
+// Mentre es juga, historial/{codi} = { nom, creat, equips, enCurs: true, actualitzat }: així els altres
+// dispositius saben quins torneigs estan en joc (sense haver de canviar les regles de la base de dades).
 // L'estat complet continua a torneigs/{codi}/estat i es pot obrir en mode consulta.
 
 function ambTempsMaxim(promesa, ms = 8000) {
@@ -137,12 +139,31 @@ export async function publicarResum(codi, resum) {
   await set(ref(db, `historial/${codi}`), perEnviar(resum));
 }
 
-export async function llegirHistorial() {
+/** Un torneig en joc que fa més d'aquestes hores que no s'actualitza es considera abandonat. */
+const HORES_EN_JOC = 6;
+
+async function llegirTot() {
   const { db } = await ambTempsMaxim(connectar());
   const snap = await ambTempsMaxim(get(ref(db, 'historial')));
   return Object.entries(snap.val() ?? {})
     .map(([codi, r]) => ({ ...r, codi }))
     .sort((a, b) => b.creat - a.creat);
+}
+
+/** Torneigs acabats. */
+export async function llegirHistorial() {
+  return (await llegirTot()).filter((r) => !r.enCurs);
+}
+
+/** Torneigs que s'estan jugant ara. */
+export async function llegirEnJoc(ara = Date.now()) {
+  return (await llegirTot()).filter((r) => r.enCurs && ara - (r.actualitzat ?? r.creat) < HORES_EN_JOC * 3600000);
+}
+
+/** El màster avisa que el torneig està en joc. */
+export async function publicarEnJoc(codi, dades) {
+  const { db } = await connectar();
+  await set(ref(db, `historial/${codi}`), perEnviar({ ...dades, enCurs: true, actualitzat: Date.now() }));
 }
 
 export async function socMestre(codi) {
