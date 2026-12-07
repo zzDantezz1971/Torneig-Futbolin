@@ -124,20 +124,6 @@ export async function ferMeMestre(codi, pin) {
   return normalitzarEstat(snap.val());
 }
 
-// ---------- Organitzadors ----------
-// Per crear torneigs cal ser organitzador: organitzadors/{uid} = la clau (les regles comproven que coincideix
-// amb clauOrganitzador, que ningú pot llegir).
-
-export async function ferMeOrganitzador(clau) {
-  const { db, uid } = await ambTempsMaxim(connectar());
-  try {
-    await ambTempsMaxim(set(ref(db, `organitzadors/${uid}`), String(clau)));
-  } catch (error) {
-    if (String(error?.message ?? error).toUpperCase().includes('PERMISSION')) throw new Error('La clau no és correcta.');
-    throw error;
-  }
-}
-
 // ---------- Historial compartit ----------
 // historial/{codi} = resum d'un torneig acabat { nom, creat, equips, campio, segon, tercer }.
 // L'estat complet continua a torneigs/{codi}/estat i es pot obrir en mode consulta.

@@ -33,9 +33,6 @@ Amb el **PIN** del màster, un altre dispositiu pot passar a portar el torneig.
 - `js/sincro.js`: connexió amb Firebase Realtime Database (projecte `torneig-futboli`).
 - `database.rules.json`: regles de la base de dades (cal copiar-les a la consola de Firebase:
   Realtime Database → Regles). Només el màster pot escriure l'estat; canviar de màster exigeix el PIN.
-- **Només els organitzadors poden crear torneigs.** La clau d'organitzador es posa a la consola de Firebase
-  (Realtime Database → Dades): un camp `clauOrganitzador` a l'arrel amb el text de la clau. Ningú la pot llegir des
-  de l'app; cada dispositiu la demana una sola vegada i queda apuntat a `organitzadors/{uid}`.
 - Cal tenir activat l'inici de sessió **Anònim** (Authentication → Sign-in method).
 - `js/vendor/`: Firebase i el generador de QR empaquetats (`npm install && npm run vendor` per regenerar-los).
 
