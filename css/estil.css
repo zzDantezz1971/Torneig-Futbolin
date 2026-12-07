@@ -719,3 +719,5 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-quadre .qd-titol { height: 26px; }
 .qd-ronda.final .qd-cos { position: relative; }
 .qd-tercer.sota-final { position: absolute; left: 14px; right: 14px; top: calc(50% + 62px); width: auto; margin: 0; }
+/* Pantalla de consulta: l'avís de tocar un equip, a baix a l'esquerra, al costat dels botons */
+.tv .tv-panell:has(.tv-quadre) .tv-titol { left: 6px; right: auto; bottom: -40px; font-size: 15px; }
