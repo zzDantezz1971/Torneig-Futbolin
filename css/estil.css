@@ -321,3 +321,4 @@ body.sense-scroll { overflow: hidden; }
     font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; font-family: inherit;
 }
 .xip.activa { background: var(--or); border-color: var(--or); color: #111; }
+.nota-consulta { font-size: 13px; margin: 14px 0 0; text-align: center; }

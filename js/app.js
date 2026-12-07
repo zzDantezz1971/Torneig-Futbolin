@@ -91,6 +91,30 @@ function desarTorneig() {
 
 // ---------- Historial ----------
 
+// Rol del dispositiu: 'organitzador' (ha creat o portat un torneig) o 'consulta' (només n'ha seguit).
+// Els dispositius de consulta no veuen el botó de crear torneig.
+const CLAU_ROL = 'torneig-futboli-rol';
+
+function rolDispositiu() {
+  const rol = carregar(CLAU_ROL);
+  if (rol) return rol;
+  // Dispositius d'abans d'existir el rol: si ja tenen torneigs propis, són d'organitzador.
+  if (carregar(CLAU_TORNEIG) || carregarHistorial().length) {
+    desar(CLAU_ROL, 'organitzador');
+    return 'organitzador';
+  }
+  return null;
+}
+
+function marcarRol(rol) {
+  if (rol === 'consulta' && rolDispositiu() === 'organitzador') return;
+  desar(CLAU_ROL, rol);
+}
+
+function potCrear() {
+  return rolDispositiu() !== 'consulta';
+}
+
 function carregarHistorial() {
   const h = carregar(CLAU_HISTORIAL);
   return Array.isArray(h) ? h.filter((t) => t?.versio === VERSIO) : [];
@@ -287,6 +311,7 @@ function entrarConsulta(codi, origen = null) {
   mestre = false;
   torneig = null;
   consulta = { codi, estat: 'connectant', origen };
+  if (origen !== 'historial') marcarRol('consulta');
   ui.pantalla = 'joc';
   ui.campioMostrat = undefined;
   pintar();
@@ -401,9 +426,10 @@ function pantallaInici() {
       <div class="caixa">
         <h1>⚽ Torneig de Futbolí</h1>
         ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar: ${escapar(nomTorneig(torneig))}</button>` : ''}
-        <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
-        <button class="btn btn-secundari" data-accio="anar-seguir">👀 Seguir un torneig</button>
+        ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
+        <button class="btn ${potCrear() ? 'btn-secundari' : 'btn-principal'}" data-accio="anar-seguir">👀 Seguir un torneig</button>
         <button class="btn btn-secundari" data-accio="anar-historial">📜 Historial</button>
+        ${potCrear() ? '' : '<p class="suau nota-consulta">📱 Aquest dispositiu és de consulta: els torneigs es creen des del dispositiu màster.</p>'}
       </div>
     </div>`;
 }
@@ -1071,6 +1097,7 @@ async function nouTorneig() {
 
 const accions = {
   async crear() {
+    if (!potCrear()) return false;
     if (torneig && !(await confirmar("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà.", { icona: '⚠️', titol: 'Crear un torneig nou', acceptar: 'Crear-ne un de nou', perill: true }))) return false;
     esborrarTorneigLocal();
     ui.pantalla = 'inscripcions';
@@ -1128,6 +1155,7 @@ const accions = {
         consulta?.aturar?.();
         consulta = null;
         mestre = true;
+        marcarRol('organitzador');
         torneig = estat;
         xarxa = { codi, pin: pin.trim() };
         desar(CLAU_TORNEIG, torneig);
@@ -1175,6 +1203,7 @@ const accions = {
     if (!triada || triada.estat === 'no') return;
     const fases = fasesDelFormat(triada.format);
     const millorDe = Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, fases.includes(f) ? esborrany.millorDe[f] : 1]));
+    marcarRol('organitzador');
     torneig = crearTorneig({
       nom: esborrany.nom.trim(),
       noms: llegirEquips(esborrany.text),
