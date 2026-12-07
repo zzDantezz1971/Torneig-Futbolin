@@ -655,3 +655,10 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 @media (prefers-reduced-motion: reduce) { .tv-panell { transition: none; transform: none; } .tv-punts button.on::before { animation: none; transform: none; } }
 .tv-marcador { align-items: center; line-height: 1.1; }
 .tv-marcador .dir-gols { font-size: inherit; color: inherit; line-height: inherit; min-width: 0; }
+/* Mode TV: a la columna dels grups del quadre es veuen totes les xifres */
+.qd-xifra { flex: none; width: 30px; text-align: right; font-variant-numeric: tabular-nums; color: var(--suau); }
+.qd-grup-titol .qd-xifra, .qd-grup-titol .qd-punts { color: var(--or); }
+.qd-grup-titol .qd-nom { color: var(--or); }
+.qd-fila-grup.passa .qd-xifra { color: #fff; }
+.tv-quadre .quadre-scroll { --colg: 470px; }
+.tv-quadre .qd-punts { min-width: 30px; }

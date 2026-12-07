@@ -1102,7 +1102,7 @@ function panellsTV(c, teGrups, teQuadre) {
     });
   }
   // El quadre només surt quan s'hi arriba (acabada la fase de grups o la lliga).
-  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`, '🏆 Quadre']);
+  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria, grupsComplets: true })}</div>`, '🏆 Quadre']);
   const propers = c.cua.filter((p) => p !== c.ara).slice(0, 7);
   if (propers.length) {
     panells.push([
@@ -1341,7 +1341,13 @@ function triaRondes(totes, des, ambGrups) {
 }
 
 /** Columna dels grups a l'arbre: classificació de cada grup, marcant els que passen. */
-function columnaGrups(c) {
+/** Columnes de xifres d'un equip a la taula de grup completa (mode TV). */
+function xifresGrup(f) {
+  const dg = f.golsFavor - f.golsContra;
+  return [f.jugats, f.guanyats, f.perduts, f.golsFavor, f.golsContra, `${dg > 0 ? '+' : ''}${dg}`].map((x) => `<span class="qd-xifra">${x}</span>`).join('');
+}
+
+function columnaGrups(c, { complet = false } = {}) {
   const zona = zonaClassificacio(torneig, c);
   const grups = c.classificacions
     .map((files, g) => {
@@ -1353,16 +1359,16 @@ function columnaGrups(c) {
           if (passa) classes.push(c.grupsAcabats ? 'passa' : 'zona');
           if (f.id === ui.equipMarcat) classes.push('marcat');
           return `<div class="${classes.join(' ')}" data-accio="marcar-equip" data-equip="${f.id}">
-            <span class="qd-pos">${f.posicio}</span><span class="qd-nom">${escapar(c.nom(f.id))}</span><span class="qd-punts">${f.punts}</span></div>`;
+            <span class="qd-pos">${f.posicio}</span><span class="qd-nom">${escapar(c.nom(f.id))}</span>${complet ? xifresGrup(f) : ''}<span class="qd-punts">${f.punts}</span></div>`;
         })
         .join('');
-      return `<div class="qd-casella qd-casella-grup"><div class="qd-partit qd-grup"><div class="qd-grup-titol"><span>${titol}</span><span>Pts</span></div>${linies}</div></div>`;
+      return `<div class="qd-casella qd-casella-grup"><div class="qd-partit qd-grup"><div class="qd-grup-titol"><span class="qd-nom">${titol}</span>${complet ? '<span class="qd-xifra">PJ</span><span class="qd-xifra">G</span><span class="qd-xifra">P</span><span class="qd-xifra">GF</span><span class="qd-xifra">GC</span><span class="qd-xifra">DG</span>' : ''}<span class="qd-punts">Pts</span></div>${linies}</div></div>`;
     })
     .join('');
   return `<div class="qd-ronda qd-col-grups"><div class="qd-titol">${c.classificacions.length > 1 ? 'Fase de grups' : 'Classificació'}<small>${c.grupsAcabats ? 'acabada' : 'en joc'}</small></div><div class="qd-cos qd-cos-grups">${grups}</div></div>`;
 }
 
-function arbre(c, { senseGrups = false } = {}) {
+function arbre(c, { senseGrups = false, grupsComplets = false } = {}) {
   const q = quadreEliminatoria(c);
   if (!q.rondes.length) return '';
   const totes = q.rondes;
@@ -1400,7 +1406,7 @@ function arbre(c, { senseGrups = false } = {}) {
     <div class="quadre-scroll" style="--n:${rondes.length};--g:${ambGrups ? 1 : 0}">
       <div class="qd-tot">
       <div class="quadre-arbre" style="--alt:${alt}px">
-        ${ambGrups ? columnaGrups(c) : ''}
+        ${ambGrups ? columnaGrups(c, { complet: grupsComplets }) : ''}
         ${columnes.join('')}
       </div>
       ${tercer}
