@@ -1,11 +1,12 @@
-// Actualització automàtica: les pantalles que es queden obertes molta estona (tauletes, mòbils de consulta)
-// no tornen a carregar l'app i es quedarien amb la versió vella. Cada pocs minuts es mira versio.txt;
-// si ha canviat, es baixen de nou els fitxers i es recarrega la pàgina.
+// Actualització: les pantalles que es queden obertes molta estona (tauletes, mòbils de consulta)
+// no tornen a carregar l'app i es quedarien amb la versió vella. Es mira versio.txt en obrir l'app i
+// quan es torna a ella (no cada pocs minuts); si ha canviat, es baixen de nou els fitxers i es recarrega.
+// Des del menú també es pot forçar amb «Actualitzar ara».
 //
 // IMPORTANT: a cada canvi publicat cal pujar VERSIO_APP i posar el mateix text a versio.txt
 // (tests/versio.test.js comprova que coincideixen).
 
-export const VERSIO_APP = '2026-12-07.10';
+export const VERSIO_APP = '2026-12-07.11';
 
 const FITXERS = [
   './',
@@ -29,12 +30,16 @@ const FITXERS = [
   'manifest.json',
 ];
 
-const CADA = 2 * 60 * 1000;
-
-async function versioPublicada() {
+export async function versioPublicada() {
   const resposta = await fetch(`versio.txt?t=${Date.now()}`, { cache: 'no-store' });
   if (!resposta.ok) return null;
   return (await resposta.text()).trim();
+}
+
+/** Es baixen de nou tots els fitxers perquè la recàrrega no agafi els vells de la memòria cau. */
+export async function recarregarNet() {
+  await Promise.all(FITXERS.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+  location.reload();
 }
 
 /**
@@ -54,9 +59,7 @@ export function vigilarActualitzacions(potRecarregar) {
       const intents = Number(sessionStorage.getItem(clau) ?? 0);
       if (intents >= 2) return;
       sessionStorage.setItem(clau, String(intents + 1));
-      // Es baixen de nou tots els fitxers perquè la recàrrega no agafi els vells de la memòria cau.
-      await Promise.all(FITXERS.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
-      location.reload();
+      await recarregarNet();
     } catch {
       // sense connexió: ja es provarà més tard
     } finally {
@@ -64,6 +67,5 @@ export function vigilarActualitzacions(potRecarregar) {
     }
   };
   setTimeout(comprovar, 5000);
-  setInterval(comprovar, CADA);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && comprovar());
 }

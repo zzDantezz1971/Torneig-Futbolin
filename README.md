@@ -46,8 +46,8 @@ ser-ne el màster o saber-ne el PIN. Sense connexió es mostren només els torne
 
 ## Versions
 
-Les pantalles que es queden obertes (tauletes, mòbils de consulta) es recarreguen soles quan hi ha una versió
-nova: cada 2 minuts miren `versio.txt`. **A cada canvi que es publiqui cal pujar `VERSIO_APP`
+Quan s'obre l'app, o s'hi torna després de tenir-la en segon pla, es mira `versio.txt` i, si hi ha una
+versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i hi ha el botó «Actualitzar ara». **A cada canvi que es publiqui cal pujar `VERSIO_APP`
 (`js/actualitzacio.js`) i posar el mateix text a `versio.txt`**; `npm test` comprova que coincideixen.
 
 ## Durant el torneig

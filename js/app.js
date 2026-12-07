@@ -4,7 +4,7 @@ import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from '.
 import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
-import { vigilarActualitzacions } from './actualitzacio.js';
+import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } from './actualitzacio.js';
 import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, jugarAra, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
@@ -1228,6 +1228,14 @@ function modalHistorial(id) {
   obrirModal(`<h2>${escapar(c.nom(id))}</h2><ul class="llista-historial">${files || '<li class="suau">Encara no ha jugat cap partit.</li>'}</ul>`);
 }
 
+function peuVersio() {
+  return `
+    <div class="peu-versio">
+      <span>Versió de l'app: <b>${VERSIO_APP}</b></span>
+      <button class="btn btn-secundari btn-petit" data-accio="actualitzar">🔄 Actualitzar ara</button>
+    </div>`;
+}
+
 async function modalMenu() {
   if (vistaHistorial || consulta?.origen === 'historial') {
     obrirModal(`
@@ -1236,7 +1244,8 @@ async function modalMenu() {
       <div class="botonera" style="flex-direction:column">
         <button class="btn btn-secundari" data-accio="anar-historial">← Tornar a l'historial</button>
         <button class="btn btn-secundari" data-accio="esborrar-historial">🗑 Esborrar de l'historial</button>
-      </div>`);
+      </div>
+    ${peuVersio()}`);
     return;
   }
   if (!mestre) {
@@ -1246,7 +1255,8 @@ async function modalMenu() {
       <div class="botonera" style="flex-direction:column">
         <button class="btn btn-secundari" data-accio="fer-me-mestre">🔑 Passar a ser el màster (cal el PIN)</button>
         <button class="btn btn-secundari" data-accio="anar-inici">← Sortir del torneig</button>
-      </div>`);
+      </div>
+    ${peuVersio()}`);
     return;
   }
   let compartir;
@@ -1276,7 +1286,8 @@ async function modalMenu() {
       <button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>
       <button class="btn btn-secundari" data-accio="nou-torneig">🔄 Nou torneig</button>
     </div>
-    <p class="suau" style="font-size:13px">El torneig es desa en aquest dispositiu: si tanques l'app, el pots continuar des de l'inici.</p>`);
+    <p class="suau" style="font-size:13px">El torneig es desa en aquest dispositiu: si tanques l'app, el pots continuar des de l'inici.</p>
+    ${peuVersio()}`);
   if (xarxa) {
     try {
       const { default: qrcode } = await import('./vendor/qrcode.js');
@@ -1448,6 +1459,27 @@ const accions = {
         avisar('Ara aquest dispositiu és el màster del torneig.', { icona: '✅' });
       })
       .catch((error) => avisar(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut canviar el màster. Comprova la connexió.", { icona: '⚠️' }));
+    return false;
+  },
+  async actualitzar() {
+    let nova = null;
+    try {
+      nova = await versioPublicada();
+    } catch {
+      // sense connexió
+    }
+    if (!nova) {
+      await avisar('Ara no es pot comprovar si hi ha una versió nova. Torna-ho a provar quan hi hagi internet.', { icona: '📡', titol: 'Sense connexió' });
+      return false;
+    }
+    if (nova === VERSIO_APP) {
+      await avisar(`Aquest dispositiu ja té la darrera versió (${VERSIO_APP}).`, { icona: '✅', titol: 'Ja està al dia' });
+      return false;
+    }
+    const escrit = [...document.querySelectorAll('.gols')].some((c) => c.value !== c.defaultValue);
+    if (escrit && !(await confirmar('Hi ha gols escrits que encara no s\'han desat i es perdran.', { icona: '🔄', titol: 'Actualitzar ara?', acceptar: 'Actualitzar' }))) return false;
+    tancarModal();
+    await recarregarNet();
     return false;
   },
   'mostrar-pin'(el) {

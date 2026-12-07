@@ -394,3 +394,6 @@ body.sense-scroll { overflow: hidden; }
 .fitxa-xifres b { display: block; font-size: 26px; color: var(--or); }
 
 .boto-installar { display: block; margin: 10px auto 0; }
+
+.peu-versio { margin-top: 16px; padding-top: 12px; border-top: 1px solid #333; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--suau); }
+.peu-versio b { color: var(--text); font-variant-numeric: tabular-nums; }
