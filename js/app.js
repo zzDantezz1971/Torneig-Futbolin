@@ -177,18 +177,18 @@ function obrirHistorial(id) {
 async function esborrarDeLHistorial() {
   const codi = consulta?.origen === 'historial' ? consulta.codi : torneig?.codi ?? null;
   const creat = torneig?.creat;
-  if (!confirm("Vols esborrar aquest torneig de l'historial? Deixarà de sortir a tots els dispositius.")) return;
+  if (!(await confirmar("Vols esborrar aquest torneig de l'historial? Deixarà de sortir a tots els dispositius.", { icona: '🗑', titol: "Esborrar de l'historial", acceptar: 'Esborrar', perill: true }))) return;
   if (codi) {
     try {
       const s = await sincro();
       if (!(await s.socMestre(codi))) {
-        const pin = prompt('Per esborrar-lo cal el PIN de màster del torneig (4 xifres):');
+        const pin = await demanarPin('Per esborrar-lo cal el PIN de màster del torneig.');
         if (!pin) return;
         await s.ferMeMestre(codi, pin.trim());
       }
       await s.esborrarResum(codi);
     } catch (error) {
-      alert(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut esborrar. Comprova la connexió.");
+      avisar(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut esborrar. Comprova la connexió.", { icona: '⚠️' });
       return;
     }
   }
@@ -272,8 +272,8 @@ async function vigilarMestre() {
         xarxa = null;
         desar(CLAU_TORNEIG, null);
         desar(CLAU_XARXA, null);
-        alert('Un altre dispositiu ara és el màster del torneig. Aquest passa a mode consulta.');
         entrarConsulta(codi);
+        avisar('Un altre dispositiu ara és el màster del torneig. Aquest passa a mode consulta.', { icona: '🔑' });
       }
     },
     onError: (e) => console.warn(e),
@@ -633,7 +633,7 @@ function pantallaJoc() {
         <div class="etiqueta-ara">🏆 Campió</div>
         <h2>${escapar(c.nom(c.campio))}</h2>
         <button class="btn btn-principal" data-accio="veure-campio">Veure el podi</button>
-        ${mestre && !vistaHistorial && !consulta ? '<button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>' : ''}
+        ${mestre && !vistaHistorial && !consulta ? '<div class="separa-finalitzar"><button class="btn btn-secundari btn-petit" data-accio="finalitzar">🏁 Finalitzar torneig</button></div>' : ''}
       </div>`;
   } else {
     destacat = '';
@@ -831,6 +831,76 @@ function pantallaCampio() {
 
 // ---------- Modal ----------
 
+// ---------- Diàlegs propis (en lloc dels del navegador) ----------
+
+const dialeg = document.getElementById('dialeg');
+let tancarDialeg = null;
+
+/**
+ * Mostra un diàleg i retorna una promesa:
+ * - confirmació: true (acceptar) / false (cancel·lar)
+ * - amb pin: el text escrit o null
+ * Sense botó de cancel·lar és un avís.
+ */
+function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar', cancellar = 'Cancel·lar', perill = false, pin = false }) {
+  tancarDialeg?.(pin ? null : false);
+  return new Promise((resol) => {
+    dialeg.innerHTML = `
+      <div class="dialeg-caixa" role="alertdialog" aria-modal="true">
+        ${icona ? `<div class="dialeg-icona">${icona}</div>` : ''}
+        ${titol ? `<h3 class="dialeg-titol">${escapar(titol)}</h3>` : ''}
+        ${text ? `<p class="dialeg-text">${text}</p>` : ''}
+        ${pin ? '<input class="dialeg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">' : ''}
+        <div class="dialeg-error"></div>
+        <div class="dialeg-botons">
+          ${cancellar ? `<button class="btn btn-secundari" data-dialeg="no">${escapar(cancellar)}</button>` : ''}
+          <button class="btn ${perill ? 'btn-perill-ple' : 'btn-principal'}" data-dialeg="si">${escapar(acceptar)}</button>
+        </div>
+      </div>`;
+    dialeg.hidden = false;
+    const camp = dialeg.querySelector('.dialeg-pin');
+    const fi = (valor) => {
+      dialeg.hidden = true;
+      dialeg.innerHTML = '';
+      dialeg.onclick = null;
+      tancarDialeg = null;
+      resol(valor);
+    };
+    tancarDialeg = fi;
+    const si = () => {
+      if (!pin) return fi(true);
+      const valor = camp.value.trim();
+      if (!/^\d{4}$/.test(valor)) {
+        dialeg.querySelector('.dialeg-error').textContent = 'El PIN té 4 xifres.';
+        camp.focus();
+        return;
+      }
+      fi(valor);
+    };
+    dialeg.onclick = (ev) => {
+      const b = ev.target.closest('[data-dialeg]');
+      if (b) b.dataset.dialeg === 'si' ? si() : fi(pin ? null : false);
+      else if (ev.target === dialeg && cancellar) fi(pin ? null : false);
+    };
+    if (camp) {
+      camp.addEventListener('keydown', (ev) => ev.key === 'Enter' && si());
+      setTimeout(() => camp.focus(), 50);
+    }
+  });
+}
+
+function confirmar(text, opcions = {}) {
+  return obrirDialeg({ icona: '❓', titol: 'Segur?', text: escapar(text), ...opcions });
+}
+
+function avisar(text, opcions = {}) {
+  return obrirDialeg({ icona: 'ℹ️', text: escapar(text), cancellar: null, acceptar: "D'acord", ...opcions });
+}
+
+function demanarPin(text) {
+  return obrirDialeg({ icona: '🔑', titol: 'PIN de màster', text: escapar(text), pin: true, acceptar: 'Continuar' });
+}
+
 function obrirModal(html) {
   modalCos.innerHTML = html;
   modal.hidden = false;
@@ -941,13 +1011,13 @@ function esborrarTorneigLocal() {
  * Tanca el torneig en aquest dispositiu: si té campió es guarda a l'historial, i en obrir l'app es veu l'inici.
  * El torneig continua consultable des de l'historial.
  */
-function finalitzarTorneig() {
+async function finalitzarTorneig() {
   if (!torneig || !mestre || vistaHistorial || consulta) return false;
   const acabat = !!calcular(torneig).campio;
-  const pregunta = acabat
-    ? "Vols finalitzar el torneig? Es guardarà a l'historial i l'app tornarà a la pantalla d'inici."
-    : "El torneig encara no té campió. Si el finalitzes, NO es guardarà a l'historial. Vols finalitzar-lo igualment?";
-  if (!confirm(pregunta)) return false;
+  const ok = acabat
+    ? await confirmar("Es guardarà a l'historial i l'app tornarà a la pantalla d'inici.", { icona: '🏁', titol: 'Finalitzar el torneig', acceptar: 'Finalitzar' })
+    : await confirmar("El torneig encara no té campió. Si el finalitzes, no es guardarà a l'historial.", { icona: '⚠️', titol: 'Finalitzar sense campió?', acceptar: 'Finalitzar', perill: true });
+  if (!ok) return false;
   if (acabat) {
     arxivar(torneig);
     if (xarxa) {
@@ -965,10 +1035,11 @@ function finalitzarTorneig() {
   ui.pestanya = 'partits';
   ui.equipMarcat = null;
   window.scrollTo(0, 0);
+  return true;
 }
 
-function nouTorneig() {
-  if (torneig && mestre && !confirm("S'esborrarà el torneig actual. Vols continuar?")) return;
+async function nouTorneig() {
+  if (torneig && mestre && !(await confirmar("S'esborrarà el torneig actual.", { icona: '🔄', titol: 'Nou torneig', acceptar: 'Començar-ne un de nou', perill: true }))) return false;
   sortirModeLectura();
   esborrarTorneigLocal();
   ui.pantalla = 'inscripcions';
@@ -976,8 +1047,8 @@ function nouTorneig() {
 }
 
 const accions = {
-  crear() {
-    if (torneig && !confirm("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà. Vols continuar?")) return;
+  async crear() {
+    if (torneig && !(await confirmar("Ja hi ha un torneig en marxa. Si en crees un de nou, s'esborrarà.", { icona: '⚠️', titol: 'Crear un torneig nou', acceptar: 'Crear-ne un de nou', perill: true }))) return false;
     esborrarTorneigLocal();
     ui.pantalla = 'inscripcions';
   },
@@ -1022,11 +1093,11 @@ const accions = {
     entrarConsulta(codi);
     return false;
   },
-  'fer-me-mestre'() {
+  async 'fer-me-mestre'() {
     const codi = consulta?.codi;
     if (!codi) return false;
-    if (carregarTorneigLocal() && !confirm('Aquest dispositiu ja tenia un torneig desat, que es perdrà. Vols continuar?')) return false;
-    const pin = prompt('PIN de màster del torneig (4 xifres):');
+    if (carregarTorneigLocal() && !(await confirmar('Aquest dispositiu ja tenia un torneig desat, que es perdrà.', { icona: '⚠️', acceptar: 'Continuar', perill: true }))) return false;
+    const pin = await demanarPin('Escriu el PIN de màster del torneig (surt al menú del dispositiu màster).');
     if (!pin) return false;
     sincro()
       .then((s) => s.ferMeMestre(codi, pin.trim()))
@@ -1043,15 +1114,15 @@ const accions = {
         history.replaceState(null, '', location.pathname);
         ui.pantalla = 'joc';
         pintar();
-        alert('Ara aquest dispositiu és el màster del torneig.');
+        avisar('Ara aquest dispositiu és el màster del torneig.', { icona: '✅' });
       })
-      .catch((error) => alert(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut canviar el màster. Comprova la connexió."));
+      .catch((error) => avisar(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut canviar el màster. Comprova la connexió.", { icona: '⚠️' }));
     return false;
   },
   compartir() {
     const url = enllacConsulta(xarxa.codi);
     if (navigator.share) navigator.share({ title: 'Torneig de futbolí', text: `Segueix el torneig en directe (codi ${xarxa.codi}):`, url }).catch(() => {});
-    else navigator.clipboard?.writeText(url).then(() => alert('Enllaç copiat.'), () => {});
+    else navigator.clipboard?.writeText(url).then(() => avisar('Enllaç copiat.', { icona: '📋' }), () => {});
     return false;
   },
   'anar-inscripcions'() {
@@ -1118,15 +1189,17 @@ const accions = {
     tancarModal();
     return false;
   },
-  esborrar(el) {
+  async esborrar(el) {
     const id = el.closest('.partit').dataset.partit;
     const abans = calcular(torneig);
     const p = abans.perId.get(id);
-    if (!p || !confirm("Vols esborrar el resultat d'aquest partit?")) return false;
-    if (!aplicarResultat(abans, p, [])) return false;
+    if (!p) return false;
+    const text = `${abans.nom(p.a)} – ${abans.nom(p.b)}. El partit tornarà a la llista per jugar.`;
+    if (!(await confirmar(text, { icona: '🗑', titol: 'Esborrar el resultat', acceptar: 'Esborrar', perill: true }))) return false;
+    return aplicarResultat(abans, p, []);
   },
   'desar-partit'(el) {
-    if (!desarPartit(el.closest('.partit'))) return false;
+    return desarPartit(el.closest('.partit'));
   },
   modificar(el) {
     ui.editant.add(el.closest('.partit').dataset.partit);
@@ -1142,11 +1215,11 @@ const accions = {
     ui.pantalla = 'joc';
   },
   finalitzar() {
-    if (finalitzarTorneig() === false) return false;
+    return finalitzarTorneig();
   },
   'nou-torneig'() {
     tancarModal();
-    nouTorneig();
+    return nouTorneig();
   },
 };
 
@@ -1155,7 +1228,9 @@ document.addEventListener('click', (ev) => {
   if (!el || el.disabled) return;
   const accio = accions[el.dataset.accio];
   if (!accio) return;
-  if (accio(el) !== false) pintar();
+  const resultat = accio(el);
+  if (resultat instanceof Promise) resultat.then((v) => v !== false && pintar()).catch((e) => console.error(e));
+  else if (resultat !== false) pintar();
 });
 
 modal.addEventListener('click', (ev) => {
@@ -1206,15 +1281,16 @@ function desarPartit(targeta) {
 }
 
 /** Desa (o esborra) un resultat; si fa canviar creuaments ja jugats, ho avisa abans. */
-function aplicarResultat(abans, p, partides) {
+async function aplicarResultat(abans, p, partides) {
   const nou = desarResultat(torneig, p, partides);
   const despres = calcular(nou);
   const perduts = abans.partits.filter((x) => x.id !== p.id && x.acabat && !despres.perId.get(x.id)?.acabat).length;
   if (
     perduts &&
-    !confirm(
-      `Aquest canvi fa variar els creuaments: ${perduts === 1 ? '1 resultat posterior deixarà' : `${perduts} resultats posteriors deixaran`} de valer i s'haurà de tornar a jugar. Vols continuar?`,
-    )
+    !(await confirmar(
+      `Aquest canvi fa variar els creuaments: ${perduts === 1 ? '1 resultat posterior deixarà' : `${perduts} resultats posteriors deixaran`} de valer i s'haurà de tornar a jugar.`,
+      { icona: '⚠️', titol: 'Canvien els creuaments', acceptar: 'Continuar', perill: true },
+    ))
   ) {
     return false;
   }

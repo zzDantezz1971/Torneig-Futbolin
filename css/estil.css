@@ -288,3 +288,27 @@ tr.classificat td { color: var(--verd); }
 .quadre-complet-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--or); font-weight: 900; font-size: 18px; margin-bottom: 8px; position: sticky; left: 0; }
 .quadre-complet .quadre-scroll { overflow: visible; margin: 0; padding: 0; }
 body.sense-scroll { overflow: hidden; }
+
+/* ---------- Diàlegs propis ---------- */
+.dialeg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.78); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 20px; animation: dialeg-fons .15s ease-out; }
+.dialeg[hidden] { display: none; }
+.dialeg-caixa {
+    width: 100%; max-width: 380px; background: #17181b; border: 2px solid var(--or); border-radius: 18px;
+    padding: 22px 20px 18px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 0 4px rgba(242,169,0,0.12);
+    animation: dialeg-entra .18s ease-out;
+}
+.dialeg-icona { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+.dialeg-titol { margin: 0 0 8px; color: var(--or); font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+.dialeg-text { margin: 0 0 6px; color: var(--text); font-size: 16px; line-height: 1.4; }
+.dialeg-pin {
+    display: block; width: 150px; margin: 12px auto 0; padding: 10px; text-align: center; font-size: 28px; letter-spacing: 10px;
+    background: #000; color: var(--text); border: 2px solid var(--or); border-radius: 10px; font-family: inherit;
+}
+.dialeg-error { min-height: 20px; color: var(--vermell); font-size: 14px; margin: 4px 0; }
+.dialeg-botons { display: flex; gap: 10px; }
+.dialeg-botons .btn { flex: 1; padding: 12px 8px; font-size: 15px; margin: 0; }
+.btn-perill-ple { background: var(--vermell); color: #fff; border: 2px solid var(--vermell); }
+@keyframes dialeg-fons { from { opacity: 0; } }
+@keyframes dialeg-entra { from { opacity: 0; transform: scale(0.92) translateY(10px); } }
+
+.separa-finalitzar { margin-top: 18px; padding-top: 14px; border-top: 1px solid #333; }
