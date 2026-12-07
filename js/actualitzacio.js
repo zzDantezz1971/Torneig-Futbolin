@@ -1,0 +1,67 @@
+// Actualització automàtica: les pantalles que es queden obertes molta estona (tauletes, mòbils de consulta)
+// no tornen a carregar l'app i es quedarien amb la versió vella. Cada pocs minuts es mira versio.txt;
+// si ha canviat, es baixen de nou els fitxers i es recarrega la pàgina.
+//
+// IMPORTANT: a cada canvi publicat cal pujar VERSIO_APP i posar el mateix text a versio.txt
+// (tests/versio.test.js comprova que coincideixen).
+
+export const VERSIO_APP = '2026-12-07.2';
+
+const FITXERS = [
+  './',
+  'index.html',
+  'css/estil.css',
+  'js/app.js',
+  'js/actualitzacio.js',
+  'js/sincro.js',
+  'js/domini/util.js',
+  'js/domini/temps.js',
+  'js/domini/formats.js',
+  'js/domini/calendari.js',
+  'js/domini/partides.js',
+  'js/domini/classificacio.js',
+  'js/domini/eliminatoria.js',
+  'js/domini/torneig.js',
+  'js/vendor/firebase.js',
+  'js/vendor/qrcode.js',
+  'manifest.json',
+];
+
+const CADA = 2 * 60 * 1000;
+
+async function versioPublicada() {
+  const resposta = await fetch(`versio.txt?t=${Date.now()}`, { cache: 'no-store' });
+  if (!resposta.ok) return null;
+  return (await resposta.text()).trim();
+}
+
+/**
+ * Comença a vigilar. potRecarregar() diu si ara es pot recarregar sense perdre res
+ * (per exemple, que el màster no estigui escrivint un resultat).
+ */
+export function vigilarActualitzacions(potRecarregar) {
+  let ocupat = false;
+  const comprovar = async () => {
+    if (ocupat || !navigator.onLine) return;
+    ocupat = true;
+    try {
+      const nova = await versioPublicada();
+      if (!nova || nova === VERSIO_APP || !potRecarregar()) return;
+      // No insistir si ja s'ha provat dues vegades amb aquesta versió (per si el servidor encara dóna la vella).
+      const clau = `actualitzacio-${nova}`;
+      const intents = Number(sessionStorage.getItem(clau) ?? 0);
+      if (intents >= 2) return;
+      sessionStorage.setItem(clau, String(intents + 1));
+      // Es baixen de nou tots els fitxers perquè la recàrrega no agafi els vells de la memòria cau.
+      await Promise.all(FITXERS.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+      location.reload();
+    } catch {
+      // sense connexió: ja es provarà més tard
+    } finally {
+      ocupat = false;
+    }
+  };
+  setTimeout(comprovar, 5000);
+  setInterval(comprovar, CADA);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && comprovar());
+}

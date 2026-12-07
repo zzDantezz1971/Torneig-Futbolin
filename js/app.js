@@ -4,6 +4,7 @@ import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from '.
 import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
+import { vigilarActualitzacions } from './actualitzacio.js';
 import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -1473,3 +1474,12 @@ sincro()
     }),
   )
   .catch(() => {});
+
+// Es recarrega sola quan hi ha una versió nova, però mai mentre s'escriu un resultat o hi ha una finestra oberta.
+vigilarActualitzacions(
+  () =>
+    modal.hidden &&
+    dialeg.hidden &&
+    !ui.editant.size &&
+    ![...document.querySelectorAll('.gols')].some((c) => c.value !== ''),
+);
