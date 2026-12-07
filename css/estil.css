@@ -143,6 +143,12 @@ details.no-caben summary { cursor: pointer; color: var(--suau); margin: 14px 0 1
 .partit { background: var(--targeta); border: 1px solid var(--vora); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
 .partit.acabat { border-color: #2f4f30; }
 .partit-cap { display: flex; justify-content: space-between; color: var(--suau); font-size: 12px; text-transform: uppercase; margin-bottom: 6px; }
+.partit-cap .fase-nom { color: var(--or); font-weight: 800; font-size: 14px; }
+.ara .partit-cap { flex-direction: column; align-items: center; text-align: center; margin-bottom: 12px; }
+.ara .partit-cap .fase-nom { display: block; font-size: 26px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.15; }
+.ara .partit-cap .fase-millor { display: block; font-size: 14px; color: var(--text); margin-top: 2px; }
+.partit-cap .fase-millor::before { content: ' · '; }
+.ara .partit-cap .fase-millor::before { content: none; }
 .partit-equips { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .partit-equips .nom { font-weight: bold; font-size: 17px; overflow-wrap: anywhere; }
 .partit-equips .nom:first-child { text-align: right; }

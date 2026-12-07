@@ -571,7 +571,7 @@ function targetaPartit(c, p) {
   }
   return `
     <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
-      <div class="partit-cap"><span>${nomFase(p)}${p.millorDe > 1 ? ' · al millor de 3' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
+      <div class="partit-cap"><span><span class="fase-nom">${nomFase(p)}</span>${p.millorDe > 1 ? '<span class="fase-millor">al millor de 3</span>' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
       <div class="partit-equips">${costat(p.a, p.etiquetaA)}<span class="marcador">${marcador(p)}</span>${costat(p.b, p.etiquetaB)}</div>
       ${cos}
     </div>`;
@@ -585,9 +585,8 @@ function pantallaJoc() {
   if (!torneig) return consulta ? pantallaEsperaConsulta() : pantallaInici();
   const c = calcular(torneig);
   const teGrups = torneig.format.tipus === 'grups';
-  const teQuadre = c.partits.some((p) => p.fase !== 'grups');
   if (ui.pestanya === 'grups' && !teGrups) ui.pestanya = 'partits';
-  if (ui.pestanya === 'quadre' && !teQuadre) ui.pestanya = 'partits';
+  if (!['partits', 'jugats', 'grups'].includes(ui.pestanya)) ui.pestanya = 'partits';
 
   let destacat;
   if (c.ara) {
@@ -620,10 +619,8 @@ function pantallaJoc() {
     contingut = jugats.length
       ? `<div class="titol-fase">Partits jugats (el més recent primer)</div>${jugats.map((p) => targetaPartit(c, p)).join('')}`
       : '<p class="suau centre">Encara no s\'ha jugat cap partit.</p>';
-  } else if (ui.pestanya === 'grups') {
-    contingut = taulesGrups(c);
   } else {
-    contingut = quadre(c);
+    contingut = taulesGrups(c);
   }
 
   return `
@@ -647,7 +644,6 @@ function pantallaJoc() {
       <button class="pestanya ${ui.pestanya === 'partits' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="partits">Partits</button>
       <button class="pestanya ${ui.pestanya === 'jugats' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="jugats">Jugats</button>
       ${teGrups ? `<button class="pestanya ${ui.pestanya === 'grups' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="grups">${torneig.grups.length > 1 ? 'Grups' : 'Classificació'}</button>` : ''}
-      ${teQuadre ? `<button class="pestanya ${ui.pestanya === 'quadre' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="quadre">Eliminatòria</button>` : ''}
     </div>
     ${contingut}`;
 }
@@ -680,15 +676,6 @@ function taulesGrups(c) {
     .join('') + `<p class="suau" style="font-size:13px">Desempat: enfrontament directe, diferència de partides, diferència de gols i gols a favor.${torneig.format.millors ? ' Els millors de cada posició es comparen per partit jugat.' : ''}</p>`;
 }
 
-function quadre(c) {
-  const fases = [];
-  for (const p of c.partits.filter((x) => x.fase !== 'grups')) {
-    if (!fases.length || fases.at(-1).fase !== p.fase) fases.push({ fase: p.fase, partits: [] });
-    fases.at(-1).partits.push(p);
-  }
-  const avis = torneig.format.tipus === 'grups' && !c.grupsAcabats ? '<p class="suau">Els creuaments es decideixen quan acabi la fase de grups.</p>' : '';
-  return avis + fases.map((f) => `<div class="titol-fase">${NOM_FASE[f.fase]}</div>${f.partits.map((p) => targetaPartit(c, p)).join('')}`).join('');
-}
 
 function pantallaCampio() {
   if (!torneig) return pantallaJoc();
