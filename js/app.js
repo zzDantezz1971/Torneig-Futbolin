@@ -870,8 +870,9 @@ function blocDirecte(c, p) {
         </div>`
       : `<div class="dir-equip"><span class="dir-gols ${anim(costat, valor)}">${valor}</span></div>`;
   // Al millor de 3: totes les partides, les jugades amb el resultat i la que es juga ara.
+  // El màster ja veu el resultat de cada partida a les caselles P1, P2, P3: només surt als de consulta.
   let anteriors = '';
-  if (p.millorDe > 1) {
+  if (p.millorDe > 1 && !mestre) {
     const caselles = d.partides.map(
       ([a, b], i) => `
         <div class="dir-partida">

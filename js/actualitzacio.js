@@ -6,7 +6,7 @@
 // IMPORTANT: a cada canvi publicat cal pujar VERSIO_APP i posar el mateix text a versio.txt
 // (tests/versio.test.js comprova que coincideixen).
 
-export const VERSIO_APP = '2026-12-07.32';
+export const VERSIO_APP = '2026-12-07.33';
 
 const FITXERS = [
   './',
