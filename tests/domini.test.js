@@ -8,7 +8,7 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua, zonaClassificacio } from '../js/domini/torneig.js';
 import { estadistiques } from '../js/domini/estadistiques.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
@@ -331,6 +331,40 @@ test('arrossegar partits: la cua queda en l\'ordre triat i l\'actual no canvia',
   // Un cop jugat l'actual, es juga el que s'ha posat primer.
   const jugat = desarResultat(ordenarCua(estat, [ara, x3, x1, x2, ...resta]), despres.ara, [[6, 5]]);
   assert.equal(calcular(jugat).ara.id, x3);
+});
+
+test('zona de classificació: 3 grups de 4 amb 8 a quarts marca els 2 primers i els 2 millors tercers', () => {
+  const format = generarFormats(12).find((f) => f.tipus === 'grups' && f.grups.length === 3 && f.classificats === 8);
+  assert.ok(format, 'hi ha el format 3 grups -> quarts');
+  assert.equal(format.perGrup, 2);
+  assert.equal(format.millors, 2);
+  const estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(4) });
+  const c = calcular(estat);
+  const zona = zonaClassificacio(estat, c);
+  assert.equal(zona.size, 8);
+  const tercers = c.classificacions.map((files) => files[2].id).filter((id) => zona.has(id));
+  assert.equal(tercers.length, 2);
+  for (const files of c.classificacions) assert.ok(zona.has(files[0].id) && zona.has(files[1].id) && !zona.has(files[3].id));
+});
+
+test('quarts amb millors tercers: etiquetes de qui hi anirà i, acabats els grups, d\'on ve cada equip', () => {
+  const format = generarFormats(12).find((f) => f.tipus === 'grups' && f.grups.length === 3 && f.classificats === 8);
+  const estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(4) });
+  const quarts = calcular(estat).partits.filter((p) => p.fase === 'quarts');
+  const etiquetes = quarts.flatMap((p) => [p.etiquetaA, p.etiquetaB]);
+  assert.deepEqual([...etiquetes].sort(), ['2n millor 1r de grup', '2n millor 2n de grup', '2n millor 3r de grup', '3r millor 1r de grup', '3r millor 2n de grup', 'Millor 1r de grup', 'Millor 2n de grup', 'Millor 3r de grup']);
+  assert.deepEqual([quarts[0].etiquetaA, quarts[0].etiquetaB], ['Millor 1r de grup', '2n millor 3r de grup']);
+  // Acabats els grups: «1r Grup B», «3r Grup C»...
+  let e = estat;
+  for (let c = calcular(e); c.ara && c.ara.fase === 'grups'; c = calcular(e)) e = desarResultat(e, c.ara, [[6, 5]]);
+  const c = calcular(e);
+  for (const p of c.partits.filter((x) => x.fase === 'quarts')) {
+    for (const [id, et] of [[p.a, p.etiquetaA], [p.b, p.etiquetaB]]) {
+      const m = /^(\d)\D+ Grup ([ABC])$/.exec(et);
+      assert.ok(m, et);
+      assert.equal(c.classificacions['ABC'.indexOf(m[2])][Number(m[1]) - 1].id, id);
+    }
+  }
 });
 
 test('estadístiques de diversos torneigs per nom d\'equip', () => {

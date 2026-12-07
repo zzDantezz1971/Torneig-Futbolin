@@ -5,7 +5,7 @@ import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
 import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } from './actualitzacio.js';
-import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, ordenarCua, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
@@ -1013,14 +1013,13 @@ function triaRondes(totes, des, ambGrups) {
 
 /** Columna dels grups a l'arbre: classificació de cada grup, marcant els que passen. */
 function columnaGrups(c) {
-  const classificats = idsClassificats(c);
-  const perGrup = torneig.format.perGrup;
+  const zona = zonaClassificacio(torneig, c);
   const grups = c.classificacions
     .map((files, g) => {
       const titol = c.classificacions.length > 1 ? `Grup ${LLETRES_GRUP[g]}` : 'Lliga';
       const linies = files
         .map((f) => {
-          const passa = c.grupsAcabats ? classificats.has(f.id) : f.posicio <= perGrup;
+          const passa = zona.has(f.id);
           const classes = ['qd-fila', 'qd-fila-grup'];
           if (passa) classes.push(c.grupsAcabats ? 'passa' : 'zona');
           if (f.id === ui.equipMarcat) classes.push('marcat');
@@ -1085,8 +1084,7 @@ function arbre(c) {
 }
 
 function taulesGrups(c) {
-  const classificats = idsClassificats(c);
-  const perGrup = torneig.format.perGrup;
+  const zona = zonaClassificacio(torneig, c);
   return c.classificacions
     .map((files, g) => {
       const titol = torneig.grups.length > 1 ? `Grup ${LLETRES_GRUP[g]}` : 'Classificació';
@@ -1099,8 +1097,7 @@ function taulesGrups(c) {
               ${files
                 .map((f) => {
                   const classes = [];
-                  if (c.grupsAcabats && classificats.has(f.id)) classes.push('classificat');
-                  else if (!c.grupsAcabats && f.posicio <= perGrup) classes.push('zona');
+                  if (zona.has(f.id)) classes.push(c.grupsAcabats ? 'classificat' : 'zona');
                   const dg = f.golsFavor - f.golsContra;
                   return `<tr class="${classes.join(' ')}"><td>${f.posicio}</td><td class="equip">${enllacEquip(c, f.id)}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><strong>${f.punts}</strong></td></tr>`;
                 })

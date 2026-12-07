@@ -131,6 +131,7 @@ export function calcular(estat) {
       etiquetes = classics.map((parella) => parella.map(([g, pos]) => `${ORDINALS[pos] ?? pos + 'è'} Grup ${LLETRES_GRUP[g]}`));
     } else {
       parelles = llavors ? primeraRonda(llavors, midaQuadre) : Array.from({ length: midaQuadre / 2 }, () => [null, null]);
+      if (estat.format.tipus === 'grups') etiquetes = etiquetesPerCapsDeSerie(estat, classificacions, grupsAcabats, parelles, midaQuadre);
     }
     let r = 0;
     for (let mida = midaQuadre; mida >= 2; mida /= 2, r++) {
@@ -200,9 +201,46 @@ export function jugarAra(estat, id) {
   return { ...estat, prioritat: [id, ...(estat.prioritat ?? []).filter((x) => x !== id && !estat.resultats[x])] };
 }
 
+/**
+ * Etiquetes de la primera ronda quan es creua per caps de sèrie (grups amb «millors tercers» o lliga única).
+ * Acabats els grups, diu d'on ve cada equip («2n Grup B»). Abans, quin lloc de la classificació hi anirà
+ * («Millor 1r de grup», «2n millor 3r de grup»...).
+ */
+function etiquetesPerCapsDeSerie(estat, classificacions, grupsAcabats, parelles, mida) {
+  const g = estat.grups.length;
+  const ord = (n) => ORDINALS[n] ?? `${n}è`;
+  if (grupsAcabats) {
+    const origen = new Map();
+    classificacions.forEach((files, grup) => files.forEach((f, i) => origen.set(f.id, g > 1 ? `${ord(i + 1)} Grup ${LLETRES_GRUP[grup]}` : `${ord(i + 1)} classificat`)));
+    return parelles.map((parella) => parella.map((id) => (id ? origen.get(id) ?? null : null)));
+  }
+  const { perGrup, millors } = estat.format;
+  const descriure = (n) => {
+    if (g === 1) return `${ord(n)} classificat`;
+    const dins = n <= perGrup * g;
+    const posicio = dins ? Math.floor((n - 1) / g) + 1 : perGrup + 1;
+    const rang = dins ? ((n - 1) % g) + 1 : n - perGrup * g;
+    const quants = dins ? g : millors;
+    if (quants === 1) return `${ord(posicio)} de grup`;
+    return rang === 1 ? `Millor ${ord(posicio)} de grup` : `${ord(rang)} millor ${ord(posicio)} de grup`;
+  };
+  const caps = Array.from({ length: estat.format.classificats }, (_, i) => ({ id: i + 1 }));
+  return primeraRonda(caps, mida).map((parella) => parella.map((n) => (n ? descriure(n) : null)));
+}
+
 /** El màster reordena la cua arrossegant partits: ids en l'ordre nou (els ja jugats no compten). */
 export function ordenarCua(estat, ids) {
   return { ...estat, prioritat: [...new Set(ids)].filter((x) => !estat.resultats[x]) };
+}
+
+/**
+ * Equips que ara mateix passarien a l'eliminatòria: els primers de cada grup i, si n'hi ha, els millors
+ * de la posició següent («millors tercers»). Mentre es juga la fase de grups és provisional.
+ */
+export function zonaClassificacio(estat, calcul) {
+  if (calcul.grupsAcabats) return idsClassificats(calcul);
+  const { perGrup = 0, millors = 0 } = estat.format;
+  return new Set(classificats(calcul.classificacions ?? [], perGrup, millors).map((x) => x.id));
 }
 
 /** Classificats de cada grup que passen a l'eliminatòria (per marcar-los a la taula). */
