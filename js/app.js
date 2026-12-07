@@ -561,7 +561,13 @@ function targetaPartit(c, p) {
     if (p.millorDe > 1 && p.partides.length) {
       cos += `<div class="detall-partides">${p.partides.map(([a, b]) => `${a}-${b}`).join(' · ')}</div>`;
     }
-    if (mestre && p.acabat) cos += '<div class="partit-accions"><button class="btn-text" data-accio="modificar">✏️ Modificar</button></div>';
+    if (mestre && p.acabat) {
+      cos += `
+        <div class="partit-botons">
+          <button class="btn btn-secundari btn-petit" data-accio="modificar">✏️ Modificar</button>
+          <button class="btn btn-secundari btn-petit btn-perill" data-accio="esborrar">🗑 Eliminar</button>
+        </div>`;
+    }
   }
   return `
     <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
@@ -606,10 +612,14 @@ function pantallaJoc() {
   let contingut = '';
   if (ui.pestanya === 'partits') {
     const pendents = c.partits.filter((p) => !p.acabat && p !== c.ara);
+    contingut = pendents.length
+      ? `<div class="titol-fase">Propers partits</div>${pendents.map((p) => targetaPartit(c, p)).join('')}`
+      : '<p class="suau centre">No queda cap altre partit per jugar.</p>';
+  } else if (ui.pestanya === 'jugats') {
     const jugats = c.partits.filter((p) => p.acabat).sort((x, y) => (y.hora ?? 0) - (x.hora ?? 0));
-    contingut = `
-      ${pendents.length ? `<div class="titol-fase">Propers partits</div>${pendents.map((p) => targetaPartit(c, p)).join('')}` : ''}
-      ${jugats.length ? `<div class="titol-fase">Jugats</div>${jugats.map((p) => targetaPartit(c, p)).join('')}` : ''}`;
+    contingut = jugats.length
+      ? `<div class="titol-fase">Partits jugats (el més recent primer)</div>${jugats.map((p) => targetaPartit(c, p)).join('')}`
+      : '<p class="suau centre">Encara no s\'ha jugat cap partit.</p>';
   } else if (ui.pestanya === 'grups') {
     contingut = taulesGrups(c);
   } else {
@@ -635,6 +645,7 @@ function pantallaJoc() {
     ${destacat}
     <div class="pestanyes">
       <button class="pestanya ${ui.pestanya === 'partits' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="partits">Partits</button>
+      <button class="pestanya ${ui.pestanya === 'jugats' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="jugats">Jugats</button>
       ${teGrups ? `<button class="pestanya ${ui.pestanya === 'grups' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="grups">${torneig.grups.length > 1 ? 'Grups' : 'Classificació'}</button>` : ''}
       ${teQuadre ? `<button class="pestanya ${ui.pestanya === 'quadre' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="quadre">Eliminatòria</button>` : ''}
     </div>

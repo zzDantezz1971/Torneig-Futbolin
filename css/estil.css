@@ -233,3 +233,7 @@ tr.classificat td { color: var(--verd); }
 .partit-botons .btn { min-width: 130px; }
 .detall-partides { text-align: center; color: var(--suau); font-size: 14px; margin-top: 4px; }
 .fila-partida .num small { font-size: 10px; }
+
+/* Quatre pestanyes al mòbil */
+.pestanya { font-size: 13px; padding: 11px 4px; letter-spacing: -0.2px; }
+.btn-perill { color: var(--vermell); border-color: var(--vermell); }
