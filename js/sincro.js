@@ -123,3 +123,35 @@ export async function ferMeMestre(codi, pin) {
   const snap = await get(ref(db, `torneigs/${codi}/estat`));
   return normalitzarEstat(snap.val());
 }
+
+// ---------- Historial compartit ----------
+// historial/{codi} = resum d'un torneig acabat { nom, creat, equips, campio, segon, tercer }.
+// L'estat complet continua a torneigs/{codi}/estat i es pot obrir en mode consulta.
+
+function ambTempsMaxim(promesa, ms = 8000) {
+  return Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('Sense connexió')), ms))]);
+}
+
+export async function publicarResum(codi, resum) {
+  const { db } = await connectar();
+  await set(ref(db, `historial/${codi}`), perEnviar(resum));
+}
+
+export async function llegirHistorial() {
+  const { db } = await ambTempsMaxim(connectar());
+  const snap = await ambTempsMaxim(get(ref(db, 'historial')));
+  return Object.entries(snap.val() ?? {})
+    .map(([codi, r]) => ({ ...r, codi }))
+    .sort((a, b) => b.creat - a.creat);
+}
+
+export async function socMestre(codi) {
+  const { db, uid } = await connectar();
+  const snap = await ambTempsMaxim(get(ref(db, `torneigs/${codi}/mestre`)));
+  return snap.val() === uid;
+}
+
+export async function esborrarResum(codi) {
+  const { db } = await connectar();
+  await ambTempsMaxim(set(ref(db, `historial/${codi}`), null));
+}

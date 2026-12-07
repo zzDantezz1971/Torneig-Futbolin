@@ -37,3 +37,9 @@ Amb el **PIN** del màster, un altre dispositiu pot passar a portar el torneig.
 - `js/vendor/`: Firebase i el generador de QR empaquetats (`npm install && npm run vendor` per regenerar-los).
 
 Si no hi ha internet, el màster continua funcionant sol i envia l'estat quan torna la connexió.
+
+## Historial
+
+Quan un torneig acaba, el màster en desa un resum a `historial/{codi}` (Firebase) i una còpia al dispositiu.
+Qualsevol dispositiu veu l'historial i pot obrir els torneigs (en mode consulta). Per esborrar-ne un cal
+ser-ne el màster o saber-ne el PIN. Sense connexió es mostren només els torneigs acabats al dispositiu.

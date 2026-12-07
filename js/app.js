@@ -96,7 +96,7 @@ function carregarHistorial() {
 function arxivar(t) {
   if (!t || !calcular(t).campio) return;
   const h = carregarHistorial().filter((x) => x.creat !== t.creat);
-  h.unshift({ ...t, acabat: t.acabat ?? Date.now() });
+  h.unshift({ ...t, codi: t.codi ?? (mestre ? xarxa?.codi : null) ?? null, acabat: t.acabat ?? Date.now() });
   h.sort((a, b) => b.creat - a.creat);
   desar(CLAU_HISTORIAL, h.slice(0, 100));
 }
@@ -105,28 +105,55 @@ function dataCurta(ms) {
   return new Date(ms).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** Resum d'un torneig acabat per a la llista de l'historial. */
+function resumTorneig(t) {
+  const c = calcular(t);
+  const p = podi(c);
+  return { nom: nomTorneig(t), creat: t.creat, equips: t.equips.length, campio: c.nom(p.campio), segon: c.nom(p.segon), tercer: c.nom(p.tercer) };
+}
+
+/** Llegeix l'historial compartit de Firebase (en segon pla) i torna a pintar. */
+function carregarHistorialXarxa() {
+  ui.historial = { estat: 'carregant', llista: ui.historial?.llista ?? [] };
+  sincro()
+    .then((s) => s.llegirHistorial())
+    .then((llista) => (ui.historial = { estat: 'ok', llista }))
+    .catch(() => (ui.historial = { estat: 'error', llista: [] }))
+    .finally(() => {
+      if (ui.pantalla === 'historial') pintar();
+    });
+}
+
 function pantallaHistorial() {
-  const h = carregarHistorial();
-  const targetes = h
-    .map((t) => {
-      const c = calcular(t);
-      const p = podi(c);
-      return `
-        <button class="opcio" data-accio="obrir-historial" data-id="${t.creat}">
-          <div class="opcio-titol"><span>${escapar(nomTorneig(t))}</span><span class="suau" style="font-size:14px;font-weight:normal">${dataCurta(t.creat)}</span></div>
-          <div class="opcio-detall">${t.equips.length} equips</div>
-          <div class="podi-curt">
-            ${p.campio ? `<div>🏆 <b>${escapar(c.nom(p.campio))}</b></div>` : ''}
-            ${p.segon ? `<div>🥈 ${escapar(c.nom(p.segon))}</div>` : ''}
-            ${p.tercer ? `<div>🥉 ${escapar(c.nom(p.tercer))}</div>` : ''}
-          </div>
-        </button>`;
-    })
-    .join('');
+  const estat = ui.historial?.estat ?? 'carregant';
+  const deXarxa = estat === 'ok' ? ui.historial.llista : [];
+  const codis = new Set(deXarxa.map((r) => r.codi));
+  // Torneigs acabats en aquest dispositiu que no són a l'historial compartit (per exemple, jugats sense internet).
+  const locals = carregarHistorial()
+    .filter((t) => !t.codi || !codis.has(t.codi) || estat !== 'ok')
+    .map((t) => ({ ...resumTorneig(t), local: t.creat }));
+  const llista = [...deXarxa, ...locals].sort((x, y) => y.creat - x.creat);
+
+  const targeta = (r) => `
+    <button class="opcio" data-accio="obrir-historial" ${r.local ? `data-id="${r.local}"` : `data-codi="${escapar(r.codi)}"`}>
+      <div class="opcio-titol"><span>${escapar(r.nom)}</span><span class="suau" style="font-size:14px;font-weight:normal">${dataCurta(r.creat)}</span></div>
+      <div class="opcio-detall">${r.equips} equips${r.local && estat === 'ok' ? ' · només en aquest dispositiu' : ''}</div>
+      <div class="podi-curt">
+        ${r.campio ? `<div>🏆 <b>${escapar(r.campio)}</b></div>` : ''}
+        ${r.segon ? `<div>🥈 ${escapar(r.segon)}</div>` : ''}
+        ${r.tercer ? `<div>🥉 ${escapar(r.tercer)}</div>` : ''}
+      </div>
+    </button>`;
+
+  let avis = '';
+  if (estat === 'carregant') avis = '<p class="suau centre">Carregant…</p>';
+  else if (estat === 'error') avis = '<p class="avis centre">Sense connexió: només es mostren els torneigs acabats en aquest dispositiu.</p>';
+
   return `
     <h1 class="titol">Historial</h1>
-    ${targetes || '<div class="caixa centre suau">Encara no hi ha cap torneig acabat en aquest dispositiu.</div>'}
-    ${h.length ? '<p class="suau centre" style="font-size:13px">Es guarden els torneigs acabats en aquest dispositiu.</p>' : ''}
+    ${avis}
+    ${llista.map(targeta).join('')}
+    ${estat !== 'carregant' && !llista.length ? '<div class="caixa centre suau">Encara no hi ha cap torneig acabat.</div>' : ''}
     <div class="barra-inferior">
       <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
     </div>`;
@@ -141,6 +168,33 @@ function obrirHistorial(id) {
   ui.pantalla = 'joc';
   ui.pestanya = 'partits';
   window.scrollTo(0, 0);
+}
+
+/** Esborra de l'historial el torneig que s'està mirant (el compartit demana ser-ne el màster o el PIN). */
+async function esborrarDeLHistorial() {
+  const codi = consulta?.origen === 'historial' ? consulta.codi : torneig?.codi ?? null;
+  const creat = torneig?.creat;
+  if (!confirm("Vols esborrar aquest torneig de l'historial? Deixarà de sortir a tots els dispositius.")) return;
+  if (codi) {
+    try {
+      const s = await sincro();
+      if (!(await s.socMestre(codi))) {
+        const pin = prompt('Per esborrar-lo cal el PIN de màster del torneig (4 xifres):');
+        if (!pin) return;
+        await s.ferMeMestre(codi, pin.trim());
+      }
+      await s.esborrarResum(codi);
+    } catch (error) {
+      alert(error?.message === 'El PIN no és correcte.' ? error.message : "No s'ha pogut esborrar. Comprova la connexió.");
+      return;
+    }
+  }
+  desar(CLAU_HISTORIAL, carregarHistorial().filter((t) => t.creat !== creat && (!codi || t.codi !== codi)));
+  tancarModal();
+  sortirModeLectura();
+  ui.pantalla = 'historial';
+  carregarHistorialXarxa();
+  pintar();
 }
 
 function sortirHistorial() {
@@ -177,13 +231,25 @@ async function publicar() {
         .finally(() => (registrant = null));
       await registrant;
     }
-    if (xarxa && mestre && torneig) await s.publicar(xarxa.codi, torneig);
+    if (xarxa && mestre && torneig) {
+      await s.publicar(xarxa.codi, torneig);
+      if (calcular(torneig).campio) {
+        const resum = resumTorneig(torneig);
+        const clau = xarxa.codi + JSON.stringify(resum);
+        if (clau !== ultimResum) {
+          await s.publicarResum(xarxa.codi, resum);
+          ultimResum = clau;
+          arxivar(torneig); // per guardar-hi el codi
+        }
+      }
+    }
   } catch (error) {
     console.warn('No s\'ha pogut enviar el torneig:', error);
   }
 }
 
 let registrant = null;
+let ultimResum = null;
 let deixarDeVigilar = null;
 
 /** Si un altre dispositiu passa a ser el màster (amb el PIN), aquest passa a mode consulta. */
@@ -211,12 +277,12 @@ async function vigilarMestre() {
   });
 }
 
-function entrarConsulta(codi) {
+function entrarConsulta(codi, origen = null) {
   consulta?.aturar?.();
   tancarModal();
   mestre = false;
   torneig = null;
-  consulta = { codi, estat: 'connectant' };
+  consulta = { codi, estat: 'connectant', origen };
   ui.pantalla = 'joc';
   ui.campioMostrat = undefined;
   pintar();
@@ -273,6 +339,7 @@ function actualitzarIndicadorXarxa() {
 
 function indicadorXarxa() {
   if (vistaHistorial) return `<span id="estat-xarxa" class="xarxa">📜 Historial · ${dataCurta(torneig.creat)}</span>`;
+  if (consulta?.origen === 'historial') return `<span id="estat-xarxa" class="xarxa">📜 Historial · ${dataCurta(torneig.creat)} · Codi <b>${consulta.codi}</b></span>`;
   if (mestre && !xarxa) return `<span id="estat-xarxa" class="xarxa off">Només en aquest dispositiu</span>`;
   const codi = mestre ? xarxa.codi : consulta?.codi;
   const estat = ui.enLinia === false ? '<span class="off">● Sense connexió</span>' : '<span class="on">● En línia</span>';
@@ -651,7 +718,7 @@ function modalHistorial(id) {
 }
 
 async function modalMenu() {
-  if (vistaHistorial) {
+  if (vistaHistorial || consulta?.origen === 'historial') {
     obrirModal(`
       <h2>${escapar(nomTorneig(torneig))}</h2>
       <p class="suau">Torneig del ${dataCurta(torneig.creat)}, guardat a l'historial.</p>
@@ -755,19 +822,22 @@ const accions = {
   'anar-historial'() {
     tancarModal();
     sortirModeLectura();
+    history.replaceState(null, '', location.pathname);
     ui.pantalla = 'historial';
+    carregarHistorialXarxa();
     window.scrollTo(0, 0);
   },
   'obrir-historial'(el) {
+    if (el.dataset.codi) {
+      entrarConsulta(el.dataset.codi, 'historial');
+      window.scrollTo(0, 0);
+      return false;
+    }
     obrirHistorial(el.dataset.id);
   },
   'esborrar-historial'() {
-    if (!vistaHistorial || !confirm("Vols esborrar aquest torneig de l'historial?")) return false;
-    const id = vistaHistorial.id;
-    desar(CLAU_HISTORIAL, carregarHistorial().filter((t) => t.creat !== id));
-    tancarModal();
-    sortirHistorial();
-    ui.pantalla = 'historial';
+    esborrarDeLHistorial();
+    return false;
   },
   'anar-seguir'() {
     ui.pantalla = 'seguir';
