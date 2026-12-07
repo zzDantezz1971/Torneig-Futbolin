@@ -1770,10 +1770,11 @@ sincro()
   .catch(() => {});
 
 // Es recarrega sola quan hi ha una versió nova, però mai mentre s'escriu un resultat o hi ha una finestra oberta.
+// Els gols que omple el marcador en directe no compten: estan desats a Firebase i tornen després de recarregar.
 vigilarActualitzacions(
   () =>
     modal.hidden &&
     dialeg.hidden &&
     !ui.editant.size &&
-    ![...document.querySelectorAll('.gols')].some((c) => c.value !== ''),
+    ![...document.querySelectorAll('.gols')].some((c) => c.value !== c.defaultValue),
 );
