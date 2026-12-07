@@ -1064,15 +1064,19 @@ function heroTV(c) {
   };
   let centre = '<div class="tv-vs">vs</div>';
   if (enMarxa && !resum?.guanyador) centre = `<div class="tv-marcador"><span class="dir-gols ${anim('a', d.a)}">${d.a}</span>–<span class="dir-gols ${anim('b', d.b)}">${d.b}</span></div>`;
-  else if (resum?.guanyador) centre = `<div class="tv-marcador">${resum.guanyadesA}–${resum.guanyadesB}</div>`;
+  else if (resum?.guanyador) {
+    // Partit acabat però encara no desat: a partida única, els gols; al millor de 3, les partides guanyades.
+    const [ra, rb] = p.millorDe === 1 ? d.partides[0] : [resum.guanyadesA, resum.guanyadesB];
+    centre = `<div class="tv-marcador"><span>${ra}</span>–<span>${rb}</span></div>`;
+  }
   let sota = '';
-  if (resum?.guanyador) sota = `<div class="tv-sub">🏆 Guanya <b>${escapar(c.nom(resum.guanyador === 'a' ? p.a : p.b))}</b></div>`;
+  if (resum?.guanyador) sota = `<div class="tv-sub">🏆 Guanya <b>${escapar(c.nom(resum.guanyador === 'a' ? p.a : p.b))}</b>${p.millorDe > 1 ? ` · ${d.partides.map(([a, b]) => `${a}-${b}`).join(' · ')}` : ''}</div>`;
   else if (p.millorDe > 1 && d?.partides.length) sota = `<div class="tv-sub">Partida ${d.partides.length + 1} · partides <b>${resum.guanyadesA}-${resum.guanyadesB}</b></div>`;
   else if (p.millorDe > 1) sota = '<div class="tv-sub">Al millor de 3 partides</div>';
   const s = c.seguent;
   const seguent = s ? `<div class="tv-seguent">Següent: ${s.a && s.b ? `<b>${escapar(c.nom(s.a))} – ${escapar(c.nom(s.b))}</b>` : `${escapar(nomFaseTV(s))} (per decidir)`}</div>` : '';
-  const etiqueta = enMarxa ? '<span class="punt-viu"></span> En directe' : 'Ara juguen';
-  return `<div class="tv-hero ${enMarxa ? 'viu' : ''}">
+  const etiqueta = resum?.guanyador ? 'Partit acabat' : enMarxa ? '<span class="punt-viu"></span> En directe' : 'Ara juguen';
+  return `<div class="tv-hero ${enMarxa && !resum?.guanyador ? 'viu' : ''}">
     <div class="tv-etq">${etiqueta} · ${escapar(nomFaseTV(p))}</div>
     <div class="tv-partit"><div class="tv-eq">${escapar(c.nom(p.a))}</div>${centre}<div class="tv-eq">${escapar(c.nom(p.b))}</div></div>
     ${sota}${seguent}
