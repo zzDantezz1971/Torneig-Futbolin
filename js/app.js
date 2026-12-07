@@ -617,6 +617,7 @@ function pintar() {
   if (nouComplet && scrollComplet) [nouComplet.scrollLeft, nouComplet.scrollTop] = scrollComplet;
   if (!nouComplet && ui.quadreComplet && ui.pantalla !== 'joc') tancarQuadreComplet();
   ajustarQuadreComplet();
+  ajustarTV();
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
   actualitzarCelebracio();
 }
@@ -1011,7 +1012,7 @@ function pantallaJoc() {
   const cos = ample
     ? `<div class="joc-ample">
         <div class="col-esquerra">${capcalera}${contingut}</div>
-        <div class="col-dreta">${teGrups ? grupsDeCostat(c) : ''}${teQuadre ? blocQuadre(c, { senseGrups: teGrups }) : ''}</div>
+        <div class="col-dreta panells-ample">${blocPanells(c, teGrups, teQuadre, { botoQuadreComplet: true })}</div>
       </div>`
     : capcalera + contingut;
 
@@ -1134,9 +1135,23 @@ function panellsTV(c, teGrups, teQuadre) {
   return panells;
 }
 
-function pantallaTV(c, teGrups, teQuadre) {
+/** Panells amb els botons per triar-los (mode TV i columna dreta del màster a la tauleta). */
+function blocPanells(c, teGrups, teQuadre, { botoQuadreComplet = false } = {}) {
   const panells = panellsTV(c, teGrups, teQuadre);
-  ui.panellTV = (ui.panellTV ?? 0) % Math.max(1, panells.length);
+  if (!panells.length) return '';
+  ui.panellTV = (ui.panellTV ?? 0) % panells.length;
+  const retard = Math.min(SEGONS_PANELL_TV, (Date.now() - iniciPanellTV) / 1000).toFixed(2);
+  const botons = panells
+    .map(([, , curt], i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" style="--retard:-${retard}s">${escapar(curt)}</button>`)
+    .join('');
+  const complet = botoQuadreComplet && teQuadre ? '<button class="tv-boto-complet" data-accio="quadre-complet">⛶ Quadre a pantalla completa</button>' : '';
+  return `<div class="tv-panells">${panells
+    .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span><span class="tv-pista">👆 Toca un equip per veure els seus partits</span></div><div class="tv-cos">${cos}</div></section>`)
+    .join('')}</div>
+    ${panells.length > 1 || complet ? `<div class="tv-punts" style="--temps:${SEGONS_PANELL_TV}s">${panells.length > 1 ? botons : ''}${complet}</div>` : ''}`;
+}
+
+function pantallaTV(c, teGrups, teQuadre) {
   const { fases, ara } = progresFases(c);
   const info = ara >= 0 ? `${nomFaseCurt(fases[ara].fase)} ${fases[ara].jugats} de ${fases[ara].total} · fi cap a les <b id="hora-fi">${horaFi(c)}</b>` : '<b>Torneig acabat</b>';
   return `
@@ -1147,14 +1162,7 @@ function pantallaTV(c, teGrups, teQuadre) {
         <button class="btn btn-secundari btn-petit" data-accio="menu">☰ Menú</button>
       </div>
       ${heroTV(c)}
-      ${
-        panells.length
-          ? `<div class="tv-panells">${panells
-              .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span><span class="tv-pista">👆 Toca un equip per veure els seus partits</span></div><div class="tv-cos">${cos}</div></section>`)
-              .join('')}</div>
-            ${panells.length > 1 ? `<div class="tv-punts" style="--temps:${SEGONS_PANELL_TV}s">${panells.map(([, , curt], i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" style="--retard:-${Math.min(SEGONS_PANELL_TV, (Date.now() - iniciPanellTV) / 1000).toFixed(2)}s">${escapar(curt)}</button>`).join('')}</div>` : ''}`
-          : ''
-      }
+      ${blocPanells(c, teGrups, teQuadre)}
     </div>`;
 }
 
@@ -1210,6 +1218,11 @@ function ajustarTV() {
     if (!w || !h) continue;
     const factor = Math.max(0.5, Math.min(2.4, ample / w, alt / h));
     dins.style.zoom = factor.toFixed(3);
+  }
+  if (!esModeTV()) {
+    clearInterval(rellotgeTV);
+    rellotgeTV = null;
+    return;
   }
   if (!rellotgeTV) rellotgeTV = setInterval(() => Date.now() - iniciPanellTV >= SEGONS_PANELL_TV * 1000 && mostrarPanellTV((ui.panellTV ?? 0) + 1), 250);
 }
@@ -1630,7 +1643,7 @@ function modalHistorial(id) {
       const resultat = p.millorDe === 1 ? `${parts[0][0]}-${parts[0][1]}` : `${parts.filter(([m, s]) => m > s).length}-${parts.filter(([m, s]) => s > m).length}`;
       const detall = p.millorDe > 1 ? `<small>${parts.map(([m, s]) => `${m}-${s}`).join(' · ')}</small>` : '';
       return `<li class="fe-partit"><span class="fe-vd ${guanyat ? 'v' : 'd'}">${guanyat ? 'V' : 'D'}</span>
-        <span class="fe-rival"><small>${escapar(nomFase(p))}${p.hora ? ` · ${formatHora(new Date(p.hora))}` : ''}</small>vs <b>${escapar(c.nom(rival))}</b></span>
+        <span class="fe-rival"><small>${[p.fase === 'grups' ? '' : escapar(nomFase(p)), p.hora ? formatHora(new Date(p.hora)) : ''].filter(Boolean).join(' · ')}</small>vs <b>${escapar(c.nom(rival))}</b></span>
         <span class="fe-res">${resultat}${detall}</span></li>`;
     })
     .join('');
@@ -2035,7 +2048,7 @@ const accions = {
     }
   },
   'marcar-equip'(el) {
-    if (esModeTV()) {
+    if (esModeTV() || el.closest('.tv-panell, .tv')) {
       modalHistorial(el.dataset.equip);
       return false;
     }
