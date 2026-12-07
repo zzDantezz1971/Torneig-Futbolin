@@ -202,3 +202,12 @@ function tempsRestant(estat, partits) {
 export function historial(calcul, id) {
   return calcul.partits.filter((p) => p.acabat && (p.a === id || p.b === id));
 }
+
+/** Podi: { campio, segon, tercer } (ids o null). Amb lliga sense final, són els tres primers. */
+export function podi(calcul) {
+  const final = calcul.partits.find((p) => p.fase === 'final');
+  const tercer = calcul.partits.find((p) => p.fase === 'tercer');
+  if (final) return { campio: calcul.campio, segon: final.perdedor ?? null, tercer: tercer?.guanyador ?? null };
+  const files = calcul.classificacions[0] ?? [];
+  return { campio: calcul.campio, segon: calcul.campio ? files[1]?.id ?? null : null, tercer: calcul.campio ? files[2]?.id ?? null : null };
+}

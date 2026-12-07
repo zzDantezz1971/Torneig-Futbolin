@@ -231,3 +231,15 @@ test('si es corregeix un resultat de grups, el quadre es recalcula i els resulta
   assert.ok(!c.llavors.some((l) => l.id === 'e1'));
   assert.notEqual(c.campio, 'e1');
 });
+
+test('podi: amb final i 3r lloc, i amb lliga', async () => {
+  const { podi } = await import('../js/domini/torneig.js');
+  const format = generarFormats(8).find((f) => f.id === 'g4.4-k4');
+  const { c } = jugarTot(crearTorneig({ noms: Array.from({ length: 8 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: true, aleatori: llavor(4) }));
+  const p = podi(c);
+  assert.equal(p.campio, 'e1');
+  assert.ok(p.segon && p.tercer && new Set([p.campio, p.segon, p.tercer]).size === 3);
+  const lliga = generarFormats(4).find((f) => f.id === 'g4-k0');
+  const r = jugarTot(crearTorneig({ noms: ['a', 'b', 'c', 'd'], format: lliga, millorDe: UN, tercerLloc: false, aleatori: llavor(2) }));
+  assert.deepEqual(podi(r.c), { campio: 'e1', segon: 'e2', tercer: 'e3' });
+});

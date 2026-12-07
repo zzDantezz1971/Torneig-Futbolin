@@ -223,3 +223,7 @@ tr.classificat td { color: var(--verd); }
 }
 .nom-torneig-campio { color: var(--suau); font-size: 18px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
 .capcalera .format { font-size: 22px; }
+
+/* Historial */
+.podi-curt { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; }
+.podi-curt b { color: var(--or); }
