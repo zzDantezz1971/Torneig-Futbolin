@@ -247,7 +247,14 @@ tr.classificat td { color: var(--verd); }
 /* ---------- Quadre en arbre ---------- */
 .btn-ampliar { width: 100%; margin: 4px 0 6px; }
 .ajuda-quadre { font-size: 13px; text-align: center; margin: 0 0 8px; }
-.quadre-scroll { --col: 204px; --colg: 224px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
+.quadre-scroll {
+    /* Les columnes s'eixamplen per omplir l'amplada de la pantalla (tauletes), amb un mínim per als mòbils. */
+    --col: clamp(186px, calc((100vw - 40px) / (var(--n, 3) + 0.75 + var(--g, 0) * 1.1)), 300px);
+    --colg: calc(var(--col) * 1.1);
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    width: 100vw; margin-left: calc(50% - 50vw); padding: 0 16px 12px;
+}
+.qd-tot { width: max-content; margin: 0 auto; }
 .quadre-arbre { display: flex; min-height: calc(var(--alt) + 40px); width: max-content; }
 .qd-ronda { display: flex; flex-direction: column; width: var(--col); flex: none; }
 .qd-titol { height: 34px; text-align: center; color: var(--or); font-weight: 900; font-size: 13px; text-transform: uppercase; line-height: 1.2; }
@@ -260,7 +267,7 @@ tr.classificat td { color: var(--verd); }
 .qd-parella:not(.sola)::before { content: ''; position: absolute; right: 0; top: 25%; bottom: 25%; border-right: 2px solid #4a4a4a; }
 .amb-entrada .qd-casella::before { content: ''; position: absolute; left: 0; top: 50%; width: 14px; border-top: 2px solid #4a4a4a; }
 .qd-col-campio .qd-casella::after { display: none; }
-.qd-col-campio { width: 150px; }
+.qd-col-campio { width: calc(var(--col) * 0.75); }
 
 .qd-partit { width: 100%; background: var(--targeta); border: 1px solid #3a3a3a; border-radius: 8px; overflow: hidden; }
 .qd-partit.directe { border-style: dashed; opacity: 0.75; }
@@ -286,7 +293,7 @@ tr.classificat td { color: var(--verd); }
 
 .quadre-complet { position: fixed; inset: 0; z-index: 50; background: #000; overflow: auto; padding: 8px 12px 20px; }
 .quadre-complet-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--or); font-weight: 900; font-size: 18px; margin-bottom: 8px; position: sticky; left: 0; }
-.quadre-complet .quadre-scroll { overflow: visible; margin: 0; padding: 0; }
+.quadre-complet .quadre-scroll { overflow: visible; width: auto; margin: 0; padding: 0; --col: clamp(186px, calc((100vw - 28px) / (var(--n, 3) + 0.75 + var(--g, 0) * 1.1)), 300px); }
 body.sense-scroll { overflow: hidden; }
 
 /* ---------- Diàlegs propis ---------- */
@@ -337,3 +344,10 @@ body.sense-scroll { overflow: hidden; }
 .qd-fila-grup.passa .qd-nom { font-weight: 800; }
 .qd-fila-grup.passa { background: rgba(76, 175, 80, 0.12); }
 .qd-col-grups .qd-casella::after { display: none; }
+/* Tauletes: lletra més gran a l'arbre */
+@media (min-width: 1000px) {
+    .qd-fila { font-size: 15px; min-height: 30px; }
+    .qd-fila-grup { min-height: 27px; }
+    .qd-titol { font-size: 14px; }
+    .qd-campio-nom { font-size: 17px; }
+}

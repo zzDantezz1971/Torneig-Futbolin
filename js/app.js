@@ -870,13 +870,15 @@ function arbre(c) {
   const alt = Math.max(1, rondes[0].partits.length) * 68;
   return `
     ${triaRondes(totes, ui.quadreDes, teGrups)}
-    <div class="quadre-scroll">
+    <div class="quadre-scroll" style="--n:${rondes.length};--g:${ambGrups ? 1 : 0}">
+      <div class="qd-tot">
       <div class="quadre-arbre" style="--alt:${alt}px">
         ${ambGrups ? columnaGrups(c) : ''}
         ${columnes.join('')}
         <div class="qd-ronda qd-col-campio amb-entrada"><div class="qd-titol">Campió</div><div class="qd-cos"><div class="qd-parella sola"><div class="qd-casella">${campio}</div></div></div></div>
       </div>
       ${tercer}
+      </div>
     </div>`;
 }
 
