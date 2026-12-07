@@ -531,7 +531,10 @@ function ajustarQuadreComplet() {
   if (arbreEl && sobraAlt > 8) arbreEl.style.minHeight = `${arbreEl.getBoundingClientRect().height + sobraAlt - 4}px`;
   tot.style.zoom = factor.toFixed(3);
 }
-addEventListener('resize', () => ajustarQuadreComplet());
+addEventListener('resize', () => {
+  ajustarQuadreComplet();
+  ajustarTV();
+});
 
 // Si es surt de la pantalla completa amb el botó enrere del mòbil, es tanca el quadre.
 document.addEventListener('fullscreenchange', () => {
@@ -598,6 +601,7 @@ function pintar() {
   if (!potCrear() && ['inscripcions', 'opcions'].includes(ui.pantalla)) ui.pantalla = 'inici';
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
   document.body.classList.toggle('ample', ['joc', 'campio'].includes(ui.pantalla) && !!torneig && esPantallaAmple());
+  document.body.classList.toggle('mode-tv', ['joc', 'campio'].includes(ui.pantalla) && !!torneig && esModeTV());
   const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, estadistiques: pantallaEstadistiques, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
   app.querySelectorAll('.quadre-scroll').forEach((e, i) => scrolls[i] && ([e.scrollLeft, e.scrollTop] = scrolls[i]));
@@ -954,6 +958,7 @@ function pantallaJoc() {
   if (!['partits', 'jugats', 'grups', 'quadre'].includes(ui.pestanya)) ui.pestanya = 'partits';
   if (ui.pestanya === 'quadre' && !teQuadre) ui.pestanya = 'partits';
   if (!teQuadre) ui.quadreComplet = false;
+  if (esModeTV()) return pantallaTV(c, teGrups, teQuadre);
 
   let destacat;
   if (c.ara) {
@@ -1024,6 +1029,151 @@ function pantallaJoc() {
           </div>`
         : ''
     }`;
+}
+
+// ---------- Mode TV: tauleta de consulta en horitzontal ----------
+// A dalt, el partit que es juga en gran; a sota, un panell que canvia sol (classificacions, propers
+// partits, últims resultats i quadre).
+
+const SEGONS_PANELL_TV = 10;
+let rellotgeTV = null;
+
+function esModeTV() {
+  return !mestre && !!consulta && consulta.origen !== 'historial' && esPantallaAmple();
+}
+
+function nomFaseTV(p) {
+  return p.fase === 'grups' && (torneig.grups?.length ?? 1) <= 1 ? 'Lliga' : nomFase(p);
+}
+
+function heroTV(c) {
+  if (c.campio) {
+    return `<div class="tv-hero tv-campio"><div class="tv-etq">🏆 Campions</div><div class="tv-campio-nom">${escapar(c.nom(c.campio))}</div>
+      <button class="btn btn-principal" data-accio="veure-campio">🎉 Veure la celebració</button></div>`;
+  }
+  const p = c.ara;
+  if (!p) return `<div class="tv-hero"><div class="tv-etq">Esperant el pròxim partit</div></div>`;
+  const d = directeDe(p);
+  const resum = d ? resumEnfrontament(d.partides, p.millorDe) : null;
+  const enMarxa = d && (d.a + d.b > 0 || d.partides.length);
+  const anim = (costat, valor) => {
+    const clau = `tv|${p.id}|${d?.partides.length ?? 0}|${costat}`;
+    const abans = darrersGols.get(clau);
+    darrersGols.set(clau, valor);
+    return abans !== undefined && valor > abans ? 'gol' : '';
+  };
+  let centre = '<div class="tv-vs">vs</div>';
+  if (enMarxa && !resum?.guanyador) centre = `<div class="tv-marcador"><span class="dir-gols ${anim('a', d.a)}">${d.a}</span>–<span class="dir-gols ${anim('b', d.b)}">${d.b}</span></div>`;
+  else if (resum?.guanyador) centre = `<div class="tv-marcador">${resum.guanyadesA}–${resum.guanyadesB}</div>`;
+  let sota = '';
+  if (resum?.guanyador) sota = `<div class="tv-sub">🏆 Guanya <b>${escapar(c.nom(resum.guanyador === 'a' ? p.a : p.b))}</b></div>`;
+  else if (p.millorDe > 1 && d?.partides.length) sota = `<div class="tv-sub">Partida ${d.partides.length + 1} · partides <b>${resum.guanyadesA}-${resum.guanyadesB}</b></div>`;
+  else if (p.millorDe > 1) sota = '<div class="tv-sub">Al millor de 3 partides</div>';
+  const s = c.seguent;
+  const seguent = s ? `<div class="tv-seguent">Següent: ${s.a && s.b ? `<b>${escapar(c.nom(s.a))} – ${escapar(c.nom(s.b))}</b>` : `${escapar(nomFaseTV(s))} (per decidir)`}</div>` : '';
+  const etiqueta = enMarxa ? '<span class="punt-viu"></span> En directe' : 'Ara juguen';
+  return `<div class="tv-hero ${enMarxa ? 'viu' : ''}">
+    <div class="tv-etq">${etiqueta} · ${escapar(nomFaseTV(p))}</div>
+    <div class="tv-partit"><div class="tv-eq">${escapar(c.nom(p.a))}</div>${centre}<div class="tv-eq">${escapar(c.nom(p.b))}</div></div>
+    ${sota}${seguent}
+  </div>`;
+}
+
+function panellsTV(c, teGrups, teQuadre) {
+  const panells = [];
+  const zona = zonaClassificacio(torneig, c);
+  const arrencaEliminatoria = teQuadre && c.grupsAcabats;
+  if (c.classificacions.length && !arrencaEliminatoria) {
+    c.classificacions.forEach((files, g) => {
+      const titol = c.classificacions.length > 1 ? `Classificació · Grup ${LLETRES_GRUP[g]}` : 'Classificació';
+      const linies = files
+        .map((f) => {
+          const dg = f.golsFavor - f.golsContra;
+          return `<tr class="${zona.has(f.id) ? (c.grupsAcabats ? 'passa' : 'zona') : ''}"><td>${f.posicio}</td><td>${escapar(c.nom(f.id))}</td><td>${f.jugats}</td><td>${f.guanyats}</td><td>${f.perduts}</td><td>${dg > 0 ? '+' : ''}${dg}</td><td><b>${f.punts}</b></td></tr>`;
+        })
+        .join('');
+      panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`]);
+    });
+  }
+  if (teQuadre) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`]);
+  const propers = c.cua.filter((p) => p !== c.ara).slice(0, 7);
+  if (propers.length) {
+    panells.push([
+      'Propers partits',
+      `<div class="tv-llista">${propers
+        .map((p) => `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span>${p.a ? escapar(c.nom(p.a)) : `<i class="suau">${escapar(p.etiquetaA ?? 'Per decidir')}</i>`}</span><span class="suau">vs</span><span>${p.b ? escapar(c.nom(p.b)) : `<i class="suau">${escapar(p.etiquetaB ?? 'Per decidir')}</i>`}</span></div>`)
+        .join('')}</div>`,
+    ]);
+  }
+  const jugats = liniaTemps(c, torneig.config).slice(0, 7);
+  if (jugats.length) {
+    panells.push([
+      'Últims resultats',
+      `<div class="tv-llista">${jugats
+        .map(({ partit: p }) => {
+          const [ga, gb] = p.millorDe === 1 ? p.partides[0] : [p.resum.guanyadesA, p.resum.guanyadesB];
+          return `<div class="tv-fila"><span class="tv-fase">${escapar(nomFaseTV(p))}</span><span class="${p.guanyador === p.a ? 'tv-guanya' : ''}">${escapar(c.nom(p.a))}</span><b class="tv-res">${ga} – ${gb}</b><span class="${p.guanyador === p.b ? 'tv-guanya' : ''}">${escapar(c.nom(p.b))}</span></div>`;
+        })
+        .join('')}</div>`,
+    ]);
+  }
+  return panells;
+}
+
+function pantallaTV(c, teGrups, teQuadre) {
+  const panells = panellsTV(c, teGrups, teQuadre);
+  ui.panellTV = (ui.panellTV ?? 0) % Math.max(1, panells.length);
+  const { fases, ara } = progresFases(c);
+  const info = ara >= 0 ? `${nomFaseCurt(fases[ara].fase)} ${fases[ara].jugats} de ${fases[ara].total} · fi cap a les <b id="hora-fi">${horaFi(c)}</b>` : '<b>Torneig acabat</b>';
+  return `
+    <div class="tv">
+      <div class="tv-cap">
+        <h1>${escapar(nomTorneig(torneig))}</h1>
+        <span class="tv-info">${info}</span>
+        <button class="btn btn-secundari btn-petit" data-accio="menu">☰ Menú</button>
+      </div>
+      ${heroTV(c)}
+      ${
+        panells.length
+          ? `<div class="tv-panells">${panells
+              .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span></div><div class="tv-cos">${cos}</div></section>`)
+              .join('')}</div>
+            ${panells.length > 1 ? `<div class="tv-punts">${panells.map((_, i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" aria-label="Panell ${i + 1}"></button>`).join('')}</div>` : ''}`
+          : ''
+      }
+    </div>`;
+}
+
+/** Mostra el panell i (sense tornar a pintar tota la pantalla). */
+function mostrarPanellTV(i) {
+  const panells = [...app.querySelectorAll('.tv-panell')];
+  if (!panells.length) return;
+  ui.panellTV = ((i % panells.length) + panells.length) % panells.length;
+  panells.forEach((e, j) => e.classList.toggle('on', j === ui.panellTV));
+  app.querySelectorAll('.tv-punts button').forEach((e, j) => e.classList.toggle('on', j === ui.panellTV));
+}
+
+/** Cada panell s'amplia o s'encongeix perquè ompli el seu espai sense sobresortir. */
+function ajustarTV() {
+  const contenidor = app.querySelector('.tv-panells');
+  if (!contenidor) {
+    clearInterval(rellotgeTV);
+    rellotgeTV = null;
+    return;
+  }
+  for (const cos of contenidor.querySelectorAll('.tv-cos')) {
+    const dins = cos.firstElementChild;
+    if (!dins) continue;
+    dins.style.zoom = '';
+    const ample = cos.clientWidth;
+    const alt = cos.clientHeight;
+    const w = dins.scrollWidth;
+    const h = dins.scrollHeight;
+    if (!w || !h) continue;
+    const factor = Math.max(0.5, Math.min(2.4, ample / w, alt / h));
+    dins.style.zoom = factor.toFixed(3);
+  }
+  if (!rellotgeTV) rellotgeTV = setInterval(() => mostrarPanellTV((ui.panellTV ?? 0) + 1), SEGONS_PANELL_TV * 1000);
 }
 
 /** Tauleta o pantalla gran en horitzontal: es fa servir la disposició a dues columnes. */
@@ -1192,7 +1342,7 @@ function columnaGrups(c) {
       return `<div class="qd-casella qd-casella-grup"><div class="qd-partit qd-grup"><div class="qd-grup-titol"><span>${titol}</span><span>Pts</span></div>${linies}</div></div>`;
     })
     .join('');
-  return `<div class="qd-ronda qd-col-grups"><div class="qd-titol">Fase de grups<small>${c.grupsAcabats ? 'acabada' : 'en joc'}</small></div><div class="qd-cos qd-cos-grups">${grups}</div></div>`;
+  return `<div class="qd-ronda qd-col-grups"><div class="qd-titol">${c.classificacions.length > 1 ? 'Fase de grups' : 'Classificació'}<small>${c.grupsAcabats ? 'acabada' : 'en joc'}</small></div><div class="qd-cos qd-cos-grups">${grups}</div></div>`;
 }
 
 function arbre(c, { senseGrups = false } = {}) {
@@ -1862,6 +2012,13 @@ const accions = {
   },
   'veure-torneig'() {
     ui.pantalla = 'joc';
+  },
+  'panell-tv'(el) {
+    mostrarPanellTV(Number(el.dataset.i));
+    clearInterval(rellotgeTV);
+    rellotgeTV = null;
+    ajustarTV(); // torna a començar el compte
+    return false;
   },
   'musica-campio'(el) {
     el.classList.remove('crida');
