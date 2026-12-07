@@ -642,13 +642,6 @@ function botonsSeguir(principal) {
     .join('');
 }
 
-/** Últim campió conegut (de l'historial compartit o del d'aquest dispositiu). */
-function ultimCampio() {
-  const remots = ui.historial?.estat === 'ok' ? ui.historial.llista : [];
-  const locals = carregarHistorial().map(resumTorneig);
-  return [...remots, ...locals].filter((r) => r.campio).sort((x, y) => y.creat - x.creat)[0] ?? null;
-}
-
 function pantallaInici() {
   carregarEnJoc();
   if (!ui.historial) carregarHistorialXarxa();
@@ -666,7 +659,6 @@ function pantallaInici() {
         <button class="btn btn-principal" data-accio="continuar">▶ Continuar</button>
       </div>`;
   }
-  const campio = ultimCampio();
   const seguir = botonsSeguir(!potCrear() && !torneig);
   return `
     <div class="inici inici-nou">
@@ -678,11 +670,6 @@ function pantallaInici() {
       ${enJocAqui}
       ${seguir}
       ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
-      ${
-        campio
-          ? `<div class="caixa inici-campio"><span class="inici-copa">🏆</span><div><div class="inici-et">Últim campió · ${dataCurta(campio.creat)}</div><b>${escapar(campio.campio)}</b><div class="suau">${escapar(campio.nom)}</div></div></div>`
-          : ''
-      }
       <div class="inici-graella">
         <button class="caixa" data-accio="anar-historial"><span>📜</span>Historial</button>
         <button class="caixa" data-accio="anar-estadistiques"><span>📊</span>Estadístiques</button>
