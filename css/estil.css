@@ -247,7 +247,7 @@ tr.classificat td { color: var(--verd); }
 /* ---------- Quadre en arbre ---------- */
 .btn-ampliar { width: 100%; margin: 4px 0 6px; }
 .ajuda-quadre { font-size: 13px; text-align: center; margin: 0 0 8px; }
-.quadre-scroll { --col: 204px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
+.quadre-scroll { --col: 204px; --colg: 224px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
 .quadre-arbre { display: flex; min-height: calc(var(--alt) + 40px); width: max-content; }
 .qd-ronda { display: flex; flex-direction: column; width: var(--col); flex: none; }
 .qd-titol { height: 34px; text-align: center; color: var(--or); font-weight: 900; font-size: 13px; text-transform: uppercase; line-height: 1.2; }
@@ -325,3 +325,15 @@ body.sense-scroll { overflow: hidden; }
 .btn-tancar-modal { margin-top: 22px; }
 .btn-seguir small { display: block; font-size: 14px; font-weight: 700; text-transform: none; margin-top: 2px; opacity: 0.85; }
 .buscant { font-size: 14px; margin: 6px 0; }
+/* Columna dels grups a l'arbre */
+.qd-col-grups { width: var(--colg); }
+.qd-cos-grups { justify-content: space-around; gap: 10px; padding: 4px 0; }
+.qd-casella-grup { flex: none; }
+.qd-col-grups .qd-casella { padding-left: 0; }
+.qd-grup-titol { display: flex; justify-content: space-between; padding: 4px 7px; background: #2a2b2f; color: var(--or); font-weight: 900; font-size: 12px; text-transform: uppercase; }
+.qd-fila-grup { min-height: 24px; padding: 2px 7px; }
+.qd-pos { flex: none; width: 14px; color: var(--suau); font-size: 12px; }
+.qd-fila-grup.zona .qd-pos, .qd-fila-grup.passa .qd-pos { color: var(--or); font-weight: 900; }
+.qd-fila-grup.passa .qd-nom { font-weight: 800; }
+.qd-fila-grup.passa { background: rgba(76, 175, 80, 0.12); }
+.qd-col-grups .qd-casella::after { display: none; }

@@ -797,22 +797,51 @@ function caixaArbre(c, p) {
 const NOM_CURT_FASE = { vuitens: 'Vuitens', quarts: 'Quarts', semis: 'Semis', final: 'Final' };
 
 /** Botons per triar des de quina ronda es veu l'arbre (per defecte, tot). */
-function triaRondes(totes, des) {
-  if (totes.length < 2) return '';
+function triaRondes(totes, des, ambGrups) {
+  // "Tot" ja inclou la primera ronda (i els grups, si n'hi ha).
+  const opcions = ambGrups ? totes : totes.slice(1);
+  if (!opcions.length) return '';
   const boto = (fase, text) =>
     `<button class="xip ${des === fase ? 'activa' : ''}" data-accio="quadre-des" data-fase="${fase ?? ''}">${text}</button>`;
-  return `<div class="xips">${boto(null, 'Tot')}${totes
-    .slice(1)
+  return `<div class="xips">${boto(null, ambGrups ? 'Tot (amb grups)' : 'Tot')}${opcions
     .map((r) => boto(r.fase, `${r.fase === 'final' ? '' : 'Des de '}${NOM_CURT_FASE[r.fase] ?? r.fase}`))
     .join('')}</div>`;
+}
+
+/** Columna dels grups a l'arbre: classificació de cada grup, marcant els que passen. */
+function columnaGrups(c) {
+  const classificats = idsClassificats(c);
+  const perGrup = torneig.format.perGrup;
+  const grups = c.classificacions
+    .map((files, g) => {
+      const titol = c.classificacions.length > 1 ? `Grup ${LLETRES_GRUP[g]}` : 'Lliga';
+      const linies = files
+        .map((f) => {
+          const passa = c.grupsAcabats ? classificats.has(f.id) : f.posicio <= perGrup;
+          const classes = ['qd-fila', 'qd-fila-grup'];
+          if (passa) classes.push(c.grupsAcabats ? 'passa' : 'zona');
+          if (f.id === ui.equipMarcat) classes.push('marcat');
+          return `<div class="${classes.join(' ')}" data-accio="marcar-equip" data-equip="${f.id}">
+            <span class="qd-pos">${f.posicio}</span><span class="qd-nom">${escapar(c.nom(f.id))}</span><span class="qd-punts">${f.punts}</span></div>`;
+        })
+        .join('');
+      return `<div class="qd-casella qd-casella-grup"><div class="qd-partit qd-grup"><div class="qd-grup-titol"><span>${titol}</span><span>Pts</span></div>${linies}</div></div>`;
+    })
+    .join('');
+  return `<div class="qd-ronda qd-col-grups"><div class="qd-titol">Fase de grups<small>${c.grupsAcabats ? 'acabada' : 'en joc'}</small></div><div class="qd-cos qd-cos-grups">${grups}</div></div>`;
 }
 
 function arbre(c) {
   const q = quadreEliminatoria(c);
   if (!q.rondes.length) return '';
   const totes = q.rondes;
-  const inici = Math.max(0, totes.findIndex((r) => r.fase === ui.quadreDes));
-  if (inici === 0) ui.quadreDes = null;
+  const teGrups = torneig.format.tipus === 'grups' && c.classificacions.length > 0;
+  let inici = ui.quadreDes ? totes.findIndex((r) => r.fase === ui.quadreDes) : 0;
+  if (inici < 0 || (inici === 0 && !teGrups)) {
+    inici = 0;
+    ui.quadreDes = null;
+  }
+  const ambGrups = teGrups && !ui.quadreDes;
   const rondes = totes.slice(inici);
   const columnes = rondes.map((ronda, r) => {
     const final = r === rondes.length - 1;
@@ -835,13 +864,14 @@ function arbre(c) {
     ? `<div class="qd-campio-nom ${q.campio === ui.equipMarcat ? 'marcat' : ''}" data-accio="marcar-equip" data-equip="${q.campio}">🏆<br>${escapar(c.nom(q.campio))}</div>`
     : '<div class="qd-campio-nom buit">🏆<br>?</div>';
   const tercer = q.tercer
-    ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${rondes.length - 1} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
+    ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${rondes.length - 1} + ${ambGrups ? "var(--colg)" : "0px"} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
     : '';
   const alt = Math.max(1, rondes[0].partits.length) * 68;
   return `
-    ${triaRondes(totes, ui.quadreDes)}
+    ${triaRondes(totes, ui.quadreDes, teGrups)}
     <div class="quadre-scroll">
       <div class="quadre-arbre" style="--alt:${alt}px">
+        ${ambGrups ? columnaGrups(c) : ''}
         ${columnes.join('')}
         <div class="qd-ronda qd-col-campio amb-entrada"><div class="qd-titol">Campió</div><div class="qd-cos"><div class="qd-parella sola"><div class="qd-casella">${campio}</div></div></div></div>
       </div>
