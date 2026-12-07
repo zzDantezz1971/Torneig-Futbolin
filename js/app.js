@@ -4,7 +4,7 @@ import { escapar, llegirEquips, nomsRepetits, formatDurada, formatHora } from '.
 import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
-import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
 const CLAU_ESBORRANY = 'torneig-futboli-esborrany';
@@ -57,6 +57,8 @@ const ui = {
   formatTriat: null,
   enLinia: null,
   editant: new Set(), // partits jugats que s'estan modificant
+  equipMarcat: null, // equip del qual es ressegueix el camí al quadre
+  quadreComplet: false,
   campioMostrat: undefined,
 };
 
@@ -360,10 +362,35 @@ function so(id) {
 
 // ---------- Pintar ----------
 
+function tancarQuadreComplet() {
+  ui.quadreComplet = false;
+  document.body.classList.remove('sense-scroll');
+  try {
+    screen.orientation?.unlock?.();
+  } catch {}
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+
+// Si es surt de la pantalla completa amb el botó enrere del mòbil, es tanca el quadre.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && ui.quadreComplet) {
+    tancarQuadreComplet();
+    pintar();
+  }
+});
+
 function pintar() {
+  // Es manté on s'havia desplaçat el quadre (es torna a pintar quan arriben resultats).
+  const scrolls = [...app.querySelectorAll('.quadre-scroll')].map((e) => [e.scrollLeft, e.scrollTop]);
+  const complet = app.querySelector('.quadre-complet');
+  const scrollComplet = complet ? [complet.scrollLeft, complet.scrollTop] : null;
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
   const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
+  app.querySelectorAll('.quadre-scroll').forEach((e, i) => scrolls[i] && ([e.scrollLeft, e.scrollTop] = scrolls[i]));
+  const nouComplet = app.querySelector('.quadre-complet');
+  if (nouComplet && scrollComplet) [nouComplet.scrollLeft, nouComplet.scrollTop] = scrollComplet;
+  if (!nouComplet && ui.quadreComplet && ui.pantalla !== 'joc') tancarQuadreComplet();
   if (ui.pantalla === 'inscripcions') actualitzarComptador();
 }
 
@@ -586,7 +613,10 @@ function pantallaJoc() {
   const c = calcular(torneig);
   const teGrups = torneig.format.tipus === 'grups';
   if (ui.pestanya === 'grups' && !teGrups) ui.pestanya = 'partits';
-  if (!['partits', 'jugats', 'grups'].includes(ui.pestanya)) ui.pestanya = 'partits';
+  const teQuadre = c.partits.some((p) => p.fase !== 'grups');
+  if (!['partits', 'jugats', 'grups', 'quadre'].includes(ui.pestanya)) ui.pestanya = 'partits';
+  if (ui.pestanya === 'quadre' && !teQuadre) ui.pestanya = 'partits';
+  if (!teQuadre) ui.quadreComplet = false;
 
   let destacat;
   if (c.ara) {
@@ -619,8 +649,13 @@ function pantallaJoc() {
     contingut = jugats.length
       ? `<div class="titol-fase">Partits jugats (el més recent primer)</div>${jugats.map((p) => targetaPartit(c, p)).join('')}`
       : '<p class="suau centre">Encara no s\'ha jugat cap partit.</p>';
-  } else {
+  } else if (ui.pestanya === 'grups') {
     contingut = taulesGrups(c);
+  } else {
+    contingut = `
+      <button class="btn btn-secundari btn-petit btn-ampliar" data-accio="quadre-complet">⛶ Veure en pantalla completa</button>
+      <p class="suau ajuda-quadre">Toca un equip per veure el seu camí.</p>
+      ${arbre(c)}`;
   }
 
   return `
@@ -644,8 +679,100 @@ function pantallaJoc() {
       <button class="pestanya ${ui.pestanya === 'partits' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="partits">Partits</button>
       <button class="pestanya ${ui.pestanya === 'jugats' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="jugats">Jugats</button>
       ${teGrups ? `<button class="pestanya ${ui.pestanya === 'grups' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="grups">${torneig.grups.length > 1 ? 'Grups' : 'Classificació'}</button>` : ''}
+      ${teQuadre ? `<button class="pestanya ${ui.pestanya === 'quadre' ? 'activa' : ''}" data-accio="pestanya" data-pestanya="quadre">Quadre</button>` : ''}
     </div>
-    ${contingut}`;
+    ${contingut}
+    ${
+      ui.quadreComplet
+        ? `<div class="quadre-complet">
+            <div class="quadre-complet-cap">
+              <span>${escapar(nomTorneig(torneig))}</span>
+              <button class="btn btn-secundari btn-petit" data-accio="tancar-quadre">✕ Tancar</button>
+            </div>
+            ${arbre(c)}
+          </div>`
+        : ''
+    }`;
+}
+
+// ---------- Quadre en arbre ----------
+
+/** "1r Grup A" → "1A" */
+function origenCurt(etiqueta) {
+  const m = /^(\d+)\D*Grup (\w)$/.exec(etiqueta ?? '');
+  return m ? `${m[1]}${m[2]}` : '';
+}
+
+function filaArbre(c, p, costat) {
+  const id = costat === 'a' ? p.a : p.b;
+  const etiqueta = costat === 'a' ? p.etiquetaA : p.etiquetaB;
+  const origen = origenCurt(etiqueta);
+  let punts = '';
+  if (p.partides.length) {
+    punts = p.millorDe === 1 ? p.partides[0][costat === 'a' ? 0 : 1] : p.resum[costat === 'a' ? 'guanyadesA' : 'guanyadesB'];
+  }
+  const classes = ['qd-fila'];
+  if (p.guanyador && id === p.guanyador && !p.passaDirecte) classes.push('guanya');
+  if (p.perdedor && id === p.perdedor) classes.push('perd');
+  if (id && id === ui.equipMarcat) classes.push('marcat');
+  if (!id) {
+    const text = p.passaDirecte ? '—' : etiqueta ?? '';
+    return `<div class="${classes.join(' ')} buida"><span class="qd-nom">${escapar(text)}</span><span class="qd-punts"></span></div>`;
+  }
+  return `
+    <div class="${classes.join(' ')}" data-accio="marcar-equip" data-equip="${id}">
+      ${origen ? `<span class="qd-origen">${origen}</span>` : ''}
+      <span class="qd-nom">${escapar(c.nom(id))}</span>
+      <span class="qd-punts">${punts}</span>
+    </div>`;
+}
+
+function caixaArbre(c, p) {
+  const marcat = ui.equipMarcat && (p.a === ui.equipMarcat || p.b === ui.equipMarcat);
+  const ara = c.ara === p;
+  const detall = p.millorDe > 1 && p.partides.length ? `<div class="qd-detall">${p.partides.map(([a, b]) => `${a}-${b}`).join(' · ')}</div>` : '';
+  return `
+    <div class="qd-partit ${marcat ? 'marcat' : ''} ${ara ? 'ara-juga' : ''} ${p.passaDirecte ? 'directe' : ''}">
+      ${ara ? '<div class="qd-ara">Ara juguen</div>' : ''}
+      ${filaArbre(c, p, 'a')}${filaArbre(c, p, 'b')}${detall}
+    </div>`;
+}
+
+function arbre(c) {
+  const q = quadreEliminatoria(c);
+  if (!q.rondes.length) return '';
+  const columnes = q.rondes.map((ronda, r) => {
+    const final = r === q.rondes.length - 1;
+    let cos;
+    if (final) {
+      cos = `<div class="qd-parella sola"><div class="qd-casella">${caixaArbre(c, ronda.partits[0])}</div></div>`;
+    } else {
+      cos = '';
+      for (let i = 0; i < ronda.partits.length; i += 2) {
+        cos += `<div class="qd-parella">
+          <div class="qd-casella">${caixaArbre(c, ronda.partits[i])}</div>
+          <div class="qd-casella">${caixaArbre(c, ronda.partits[i + 1])}</div>
+        </div>`;
+      }
+    }
+    const md = ronda.partits[0].millorDe > 1 ? '<small>al millor de 3</small>' : '';
+    return `<div class="qd-ronda ${r > 0 ? 'amb-entrada' : ''} ${final ? 'final' : ''}"><div class="qd-titol">${NOM_FASE[ronda.fase]}${md}</div><div class="qd-cos">${cos}</div></div>`;
+  });
+  const campio = q.campio
+    ? `<div class="qd-campio-nom ${q.campio === ui.equipMarcat ? 'marcat' : ''}" data-accio="marcar-equip" data-equip="${q.campio}">🏆<br>${escapar(c.nom(q.campio))}</div>`
+    : '<div class="qd-campio-nom buit">🏆<br>?</div>';
+  const tercer = q.tercer
+    ? `<div class="qd-tercer" style="margin-left:calc(var(--col) * ${q.rondes.length - 1} + 14px)"><div class="qd-titol">${NOM_FASE.tercer}</div>${caixaArbre(c, q.tercer)}</div>`
+    : '';
+  const alt = Math.max(1, q.rondes[0].partits.length) * 68;
+  return `
+    <div class="quadre-scroll">
+      <div class="quadre-arbre" style="--alt:${alt}px">
+        ${columnes.join('')}
+        <div class="qd-ronda qd-col-campio amb-entrada"><div class="qd-titol">Campió</div><div class="qd-cos"><div class="qd-parella sola"><div class="qd-casella">${campio}</div></div></div></div>
+      </div>
+      ${tercer}
+    </div>`;
 }
 
 function taulesGrups(c) {
@@ -931,6 +1058,21 @@ const accions = {
   },
   pestanya(el) {
     ui.pestanya = el.dataset.pestanya;
+  },
+  'marcar-equip'(el) {
+    ui.equipMarcat = ui.equipMarcat === el.dataset.equip ? null : el.dataset.equip;
+  },
+  'quadre-complet'() {
+    ui.quadreComplet = true;
+    document.body.classList.add('sense-scroll');
+    // A pantalla completa i apaisat, si el mòbil ho permet.
+    const doc = document.documentElement;
+    Promise.resolve(doc.requestFullscreen?.({ navigationUI: 'hide' }))
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  },
+  'tancar-quadre'() {
+    tancarQuadreComplet();
   },
   historial(el) {
     modalHistorial(el.dataset.equip);

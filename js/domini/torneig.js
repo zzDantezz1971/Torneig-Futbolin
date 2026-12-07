@@ -226,3 +226,18 @@ export function podi(calcul) {
   const files = calcul.classificacions[0] ?? [];
   return { campio: calcul.campio, segon: calcul.campio ? files[1]?.id ?? null : null, tercer: calcul.campio ? files[2]?.id ?? null : null };
 }
+
+/**
+ * Quadre de l'eliminatòria en forma d'arbre: { rondes: [{ fase, partits }], tercer, campio }.
+ * Cada ronda té la meitat de partits que l'anterior; el partit i d'una ronda surt dels partits 2i i 2i+1 de l'anterior.
+ * Inclou els partits en què un equip passa directament (passaDirecte).
+ */
+export function quadreEliminatoria(calcul) {
+  const rondes = [];
+  for (let r = 0; calcul.perId.has(`E${r}-0`); r++) {
+    const partits = [];
+    for (let i = 0; calcul.perId.has(`E${r}-${i}`); i++) partits.push(calcul.perId.get(`E${r}-${i}`));
+    rondes.push({ fase: partits[0].fase, partits });
+  }
+  return { rondes, tercer: calcul.perId.get('T') ?? null, campio: calcul.campio };
+}

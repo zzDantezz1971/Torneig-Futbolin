@@ -8,7 +8,7 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria } from '../js/domini/torneig.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
 const cfg = CONFIG_PER_DEFECTE;
@@ -275,4 +275,30 @@ test('2 grups de 5 i quarts: 1r A – 4t B, 2n B – 3r A, 1r B – 4t A, 2n A �
     [pos(1, 1), pos(0, 4)],
     [pos(0, 2), pos(1, 3)],
   ]);
+});
+
+test('quadre en arbre: cada ronda és la meitat de l\'anterior i els guanyadors avancen', () => {
+  const format = generarFormats(10).find((f) => f.id === 'g5.5-k8');
+  const estat = crearTorneig({ noms: Array.from({ length: 10 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: true, aleatori: llavor(6) });
+  const buit = quadreEliminatoria(calcular(estat));
+  assert.deepEqual(buit.rondes.map((r) => [r.fase, r.partits.length]), [['quarts', 4], ['semis', 2], ['final', 1]]);
+  assert.equal(buit.campio, null);
+  const { c } = jugarTot(estat);
+  const q = quadreEliminatoria(c);
+  for (let r = 1; r < q.rondes.length; r++) {
+    q.rondes[r].partits.forEach((p, i) => {
+      assert.equal(p.a, q.rondes[r - 1].partits[2 * i].guanyador);
+      assert.equal(p.b, q.rondes[r - 1].partits[2 * i + 1].guanyador);
+    });
+  }
+  assert.equal(q.campio, q.rondes.at(-1).partits[0].guanyador);
+  assert.ok(q.tercer.acabat);
+});
+
+test('quadre en arbre amb equips que passen directament', () => {
+  const format = generarFormats(12).find((f) => f.tipus === 'directa');
+  const estat = crearTorneig({ noms: Array.from({ length: 12 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(3) });
+  const q = quadreEliminatoria(calcular(estat));
+  assert.equal(q.rondes[0].partits.length, 8);
+  assert.equal(q.rondes[0].partits.filter((p) => p.passaDirecte).length, 4);
 });

@@ -243,3 +243,48 @@ tr.classificat td { color: var(--verd); }
 /* Quatre pestanyes al mòbil */
 .pestanya { font-size: 13px; padding: 11px 4px; letter-spacing: -0.2px; }
 .btn-perill { color: var(--vermell); border-color: var(--vermell); }
+
+/* ---------- Quadre en arbre ---------- */
+.btn-ampliar { width: 100%; margin: 4px 0 6px; }
+.ajuda-quadre { font-size: 13px; text-align: center; margin: 0 0 8px; }
+.quadre-scroll { --col: 204px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
+.quadre-arbre { display: flex; min-height: calc(var(--alt) + 40px); width: max-content; }
+.qd-ronda { display: flex; flex-direction: column; width: var(--col); flex: none; }
+.qd-titol { height: 34px; text-align: center; color: var(--or); font-weight: 900; font-size: 13px; text-transform: uppercase; line-height: 1.2; }
+.qd-titol small { display: block; color: var(--suau); font-weight: normal; text-transform: none; font-size: 11px; }
+.qd-cos { flex: 1; display: flex; flex-direction: column; }
+.qd-parella { flex: 1; display: flex; flex-direction: column; position: relative; }
+.qd-casella { flex: 1; display: flex; align-items: center; position: relative; padding: 3px 14px; }
+/* Línies que uneixen els partits */
+.qd-casella::after { content: ''; position: absolute; right: 0; top: 50%; width: 14px; border-top: 2px solid #4a4a4a; }
+.qd-parella:not(.sola)::before { content: ''; position: absolute; right: 0; top: 25%; bottom: 25%; border-right: 2px solid #4a4a4a; }
+.amb-entrada .qd-casella::before { content: ''; position: absolute; left: 0; top: 50%; width: 14px; border-top: 2px solid #4a4a4a; }
+.qd-col-campio .qd-casella::after { display: none; }
+.qd-col-campio { width: 150px; }
+
+.qd-partit { width: 100%; background: var(--targeta); border: 1px solid #3a3a3a; border-radius: 8px; overflow: hidden; }
+.qd-partit.directe { border-style: dashed; opacity: 0.75; }
+.qd-partit.marcat { border-color: var(--or); box-shadow: 0 0 0 1px var(--or); }
+.qd-partit.ara-juga { border-color: var(--verd); box-shadow: 0 0 0 1px var(--verd); }
+.qd-ara { background: var(--verd); color: #000; font-size: 10px; font-weight: 900; text-transform: uppercase; text-align: center; padding: 1px 0; }
+.qd-fila { display: flex; align-items: center; gap: 5px; padding: 3px 7px; font-size: 13px; line-height: 1.15; min-height: 26px; cursor: pointer; }
+.qd-fila + .qd-fila { border-top: 1px solid #333; }
+.qd-fila.buida { cursor: default; color: var(--suau); font-style: italic; }
+.qd-nom { flex: 1; overflow-wrap: anywhere; }
+.qd-origen { flex: none; font-size: 10px; font-weight: 800; color: #000; background: #8a8a8a; border-radius: 4px; padding: 1px 4px; }
+.qd-punts { flex: none; min-width: 16px; text-align: right; font-weight: 900; }
+.qd-fila.guanya .qd-nom { font-weight: 800; color: var(--text); }
+.qd-fila.guanya .qd-punts { color: var(--or); }
+.qd-fila.perd { opacity: 0.45; }
+.qd-fila.marcat { background: rgba(242, 169, 0, 0.28); opacity: 1; }
+.qd-detall { font-size: 11px; color: var(--suau); text-align: center; border-top: 1px solid #333; padding: 2px 0; }
+.qd-campio-nom { width: 100%; background: var(--or); color: #111; font-weight: 900; text-align: center; border-radius: 10px; padding: 10px 6px; font-size: 15px; cursor: pointer; }
+.qd-campio-nom.buit { background: #1b1c1f; color: var(--suau); border: 1px dashed #555; cursor: default; }
+.qd-campio-nom.marcat { box-shadow: 0 0 0 3px #fff; }
+.qd-tercer { width: calc(var(--col) - 28px); margin-top: 6px; }
+.qd-tercer .qd-titol { height: auto; margin-bottom: 4px; }
+
+.quadre-complet { position: fixed; inset: 0; z-index: 50; background: #000; overflow: auto; padding: 8px 12px 20px; }
+.quadre-complet-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--or); font-weight: 900; font-size: 18px; margin-bottom: 8px; position: sticky; left: 0; }
+.quadre-complet .quadre-scroll { overflow: visible; margin: 0; padding: 0; }
+body.sense-scroll { overflow: hidden; }
