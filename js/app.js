@@ -81,8 +81,7 @@ function pantallaInici() {
   return `
     <div class="inici">
       <div class="caixa">
-        <img src="fondo.png" alt="La Sitgetana" class="logo">
-        <h2>Torneig de Futbolí</h2>
+        <h1>⚽ Torneig de Futbolí</h1>
         ${torneig ? `<button class="btn btn-principal" data-accio="continuar">▶ Continuar el torneig</button>` : ''}
         <button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>
       </div>
@@ -281,10 +280,9 @@ function pantallaJoc() {
   return `
     <div class="capcalera">
       <div class="capcalera-fila">
-        <img src="fondo.png" alt="La Sitgetana" class="logo-petit">
-        <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰ Menú</button>
+        <div class="format">${escapar(desc.titol)}</div>
+        <button class="btn btn-secundari btn-petit" data-accio="menu" aria-label="Menú">☰</button>
       </div>
-      <div class="format">${escapar(desc.titol)}</div>
       ${
         c.pendents
           ? `<div class="xifres">

@@ -1,6 +1,6 @@
 :root {
     --or: #f2a900;
-    --fons: #111214;
+    --fons: #000;
     --targeta: rgba(34, 37, 42, 0.92);
     --targeta-2: rgba(48, 52, 60, 0.95);
     --vora: #444;
@@ -20,17 +20,6 @@ body {
     color: var(--text);
     background: var(--fons);
     -webkit-tap-highlight-color: transparent;
-}
-
-/* Fons fix: una capa a part, de l'alçada gran de la pantalla, perquè no es mogui ni canviï de mida
-   en desplaçar-se (background-attachment: fixed no funciona als mòbils). */
-body::before {
-    content: ""; position: fixed; top: 0; left: 0; width: 100%;
-    height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
-    background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url('../fondo1.jpg') center / cover no-repeat;
-}
-body.en-joc::before {
-    background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('../fondo2.jpg') center / cover no-repeat;
 }
 
 .app {
@@ -76,9 +65,9 @@ h1, h2, h3 { margin: 0 0 12px; }
 
 /* Inici */
 .inici { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.inici .caixa { width: 100%; max-width: 420px; background: rgba(235, 235, 235, 0.95); color: #222; }
+.inici .caixa { width: 100%; max-width: 420px; }
+.inici h1 { color: var(--or); font-size: 34px; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin: 6px 0 18px; }
 .inici .caixa .btn { display: block; width: 100%; margin-top: 12px; }
-.logo { max-width: 240px; width: 70%; margin: 6px auto 14px; display: block; }
 
 /* Inscripcions */
 textarea {
@@ -125,9 +114,8 @@ details.no-caben summary { cursor: pointer; color: var(--suau); margin: 14px 0 1
 
 /* Joc */
 .capcalera { margin-bottom: 14px; }
-.capcalera-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.capcalera .logo-petit { height: 36px; }
-.capcalera .format { color: var(--or); font-weight: 800; font-size: 16px; line-height: 1.3; margin: 10px 0 8px; }
+.capcalera-fila { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.capcalera .format { color: var(--or); font-weight: 800; font-size: 18px; line-height: 1.3; }
 .capcalera .xifres { display: flex; gap: 8px; }
 .capcalera .xifra {
     flex: 1; background: var(--targeta); border: 1px solid #333; border-radius: 10px;
@@ -140,7 +128,7 @@ details.no-caben summary { cursor: pointer; color: var(--suau); margin: 14px 0 1
 .seguent { margin: 10px 0 0; color: var(--suau); font-size: 15px; }
 .seguent b { color: var(--text); }
 
-.pestanyes { display: flex; gap: 6px; margin: 18px 0 12px; position: sticky; top: 0; z-index: 10; padding: 6px 0; background: rgba(17,18,20,.85); backdrop-filter: blur(4px); }
+.pestanyes { display: flex; gap: 6px; margin: 18px 0 12px; position: sticky; top: 0; z-index: 10; padding: 6px 0; background: #000; }
 .pestanya {
     flex: 1; padding: 11px 6px; border-radius: 8px; border: 1px solid #333; background: #1b1c1f;
     color: var(--suau); font-weight: 800; font-size: 14px; text-transform: uppercase; cursor: pointer; font-family: inherit;
@@ -206,5 +194,4 @@ tr.classificat td { color: var(--verd); }
 
 /* Ajustos */
 .partit-equips .nom:first-child .enllac-equip { text-align: right; }
-.capcalera .logo-petit { background: rgba(235, 235, 235, 0.92); border-radius: 8px; padding: 3px 6px; }
 .llista-historial li > span:last-child { white-space: nowrap; }
