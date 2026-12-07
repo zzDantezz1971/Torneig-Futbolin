@@ -1095,7 +1095,8 @@ function panellsTV(c, teGrups, teQuadre) {
       panells.push([titol, `<table class="tv-taula"><thead><tr><th>#</th><th>Equip</th><th>PJ</th><th>G</th><th>P</th><th>DG</th><th>Pts</th></tr></thead><tbody>${linies}</tbody></table>`]);
     });
   }
-  if (teQuadre) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`]);
+  // El quadre només surt quan s'hi arriba (acabada la fase de grups o la lliga).
+  if (teQuadre && (arrencaEliminatoria || !c.classificacions.length)) panells.push(['Quadre', `<div class="tv-quadre">${arbre(c, { senseGrups: !arrencaEliminatoria })}</div>`]);
   const propers = c.cua.filter((p) => p !== c.ara).slice(0, 7);
   if (propers.length) {
     panells.push([

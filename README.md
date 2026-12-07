@@ -31,8 +31,8 @@ amb el codi QR o l'enllaç del menú (`…/?t=CODI`), o escrivint el codi a "Seg
 Amb el **PIN** del màster, un altre dispositiu pot passar a portar el torneig.
 
 Una tauleta de consulta en horitzontal mostra el **mode TV**: a dalt el partit que es juga en gran (amb el
-marcador en directe) i a sota un panell que canvia sol cada 10 segons (classificacions, quadre, propers partits i
-últims resultats). Tocant els punts de sota es pot triar el panell.
+marcador en directe) i a sota un panell que canvia sol cada 10 segons (classificacions, propers partits, últims resultats i,
+un cop acabada la fase de grups o la lliga, el quadre). Tocant els punts de sota es pot triar el panell.
 
 - `js/sincro.js`: connexió amb Firebase Realtime Database (projecte `torneig-futboli`).
 - `database.rules.json`: regles de la base de dades (cal copiar-les a la consola de Firebase:

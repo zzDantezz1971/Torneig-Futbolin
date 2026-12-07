@@ -600,8 +600,8 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .tv-info { color: var(--suau); font-size: 16px; }
 .tv-info b { color: var(--or); }
 .tv-cap .btn { width: auto; }
-.tv-hero { flex: none; text-align: center; padding: 18px 26px; border: 2px solid var(--or); border-radius: 22px; background: radial-gradient(ellipse at 50% 0, #2b2100, #141414 70%); }
-.tv-hero.viu { border-color: #e23c3c; box-shadow: 0 0 22px rgba(226, 60, 60, 0.25); }
+.tv-hero { flex: none; text-align: center; padding: 18px 26px; border: 2px solid #555; border-radius: 22px; background: radial-gradient(ellipse at 50% 0, #2b2100, #141414 70%); }
+.tv-hero.viu { border-color: #555; background: radial-gradient(ellipse at 50% 0, #2a2a2e, #141414 70%); }
 .tv-etq { display: inline-flex; align-items: center; gap: 8px; color: var(--or); font-weight: 900; font-size: 17px; letter-spacing: .08em; text-transform: uppercase; }
 .tv-hero.viu .tv-etq { color: #ff5a5a; }
 .tv-partit { display: flex; align-items: center; justify-content: center; gap: 34px; margin-top: 8px; }
