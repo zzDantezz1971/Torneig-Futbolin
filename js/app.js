@@ -535,6 +535,11 @@ addEventListener('resize', () => {
   ajustarQuadreComplet();
   ajustarTV();
 });
+// Quan acaben de carregar les lletres, les mides canvien: es torna a ajustar.
+document.fonts?.ready.then(() => {
+  ajustarQuadreComplet();
+  ajustarTV();
+});
 
 // Si es surt de la pantalla completa amb el botó enrere del mòbil, es tanca el quadre.
 document.addEventListener('fullscreenchange', () => {
@@ -1140,7 +1145,15 @@ function panellsTV(c, teGrups, teQuadre) {
 function blocPanells(c, teGrups, teQuadre, { botoQuadreComplet = false } = {}) {
   const panells = panellsTV(c, teGrups, teQuadre);
   if (!panells.length) return '';
+  // Quan hi ha quadre, es queda fix al quadre (la primera vegada que apareix es mostra sol).
+  const iQuadre = panells.findIndex(([titol]) => titol === 'Quadre');
+  const clauQuadre = `${torneig.creat}|${iQuadre >= 0}`;
+  if (iQuadre >= 0 && ui.quadreTriatTV !== clauQuadre) {
+    ui.quadreTriatTV = clauQuadre;
+    ui.panellTV = iQuadre;
+  }
   ui.panellTV = (ui.panellTV ?? 0) % panells.length;
+  const giraSol = iQuadre < 0;
   const retard = Math.min(SEGONS_PANELL_TV, (Date.now() - iniciPanellTV) / 1000).toFixed(2);
   const botons = panells
     .map(([, , curt], i) => `<button class="${i === ui.panellTV ? 'on' : ''}" data-accio="panell-tv" data-i="${i}" style="--retard:-${retard}s">${escapar(curt)}</button>`)
@@ -1149,7 +1162,7 @@ function blocPanells(c, teGrups, teQuadre, { botoQuadreComplet = false } = {}) {
   return `<div class="tv-panells">${panells
     .map(([titol, cos], i) => `<section class="tv-panell ${i === ui.panellTV ? 'on' : ''}"><div class="tv-titol"><span>${escapar(titol)}</span><span class="tv-pista">👆 Toca un equip per veure els seus partits</span></div><div class="tv-cos">${cos}</div></section>`)
     .join('')}</div>
-    ${panells.length > 1 || complet ? `<div class="tv-punts" style="--temps:${SEGONS_PANELL_TV}s">${panells.length > 1 ? botons : ''}${complet}</div>` : ''}`;
+    ${panells.length > 1 || complet ? `<div class="tv-punts ${giraSol ? 'gira' : ''}" style="--temps:${SEGONS_PANELL_TV}s">${panells.length > 1 ? botons : ''}${complet}</div>` : ''}`;
 }
 
 function pantallaTV(c, teGrups, teQuadre) {
@@ -1220,7 +1233,7 @@ function ajustarTV() {
     const factor = Math.max(0.5, Math.min(2.4, ample / w, alt / h));
     dins.style.zoom = factor.toFixed(3);
   }
-  if (!esModeTV()) {
+  if (!esModeTV() || !app.querySelector('.tv-punts.gira')) {
     clearInterval(rellotgeTV);
     rellotgeTV = null;
     return;

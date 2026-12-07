@@ -707,6 +707,6 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .joc-ample .col-dreta.panells-ample { height: calc(100dvh - 120px - env(safe-area-inset-bottom)); gap: 10px; }
 .panells-ample .tv-panells { flex: 1; min-height: 0; }
 .panells-ample .tv-panell { padding: 8px 14px 12px; }
-.panells-ample .tv-punts button.on { background: var(--or); }
-.panells-ample .tv-punts button.on::before { display: none; }
+.panells-ample .tv-punts button.on, .tv-punts:not(.gira) button.on { background: var(--or); }
+.panells-ample .tv-punts button.on::before, .tv-punts:not(.gira) button.on::before { display: none; }
 .tv-boto-complet { padding: 9px 18px; border: 1px dashed var(--or); border-radius: 22px; background: transparent; color: var(--or); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
