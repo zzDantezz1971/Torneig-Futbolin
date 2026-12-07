@@ -200,6 +200,11 @@ export function jugarAra(estat, id) {
   return { ...estat, prioritat: [id, ...(estat.prioritat ?? []).filter((x) => x !== id && !estat.resultats[x])] };
 }
 
+/** El màster reordena la cua arrossegant partits: ids en l'ordre nou (els ja jugats no compten). */
+export function ordenarCua(estat, ids) {
+  return { ...estat, prioritat: [...new Set(ids)].filter((x) => !estat.resultats[x]) };
+}
+
 /** Classificats de cada grup que passen a l'eliminatòria (per marcar-los a la taula). */
 export function idsClassificats(calcul) {
   return new Set((calcul.llavors ?? []).map((l) => l.id));

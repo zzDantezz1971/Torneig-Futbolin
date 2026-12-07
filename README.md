@@ -42,7 +42,8 @@ Si no hi ha internet, el màster continua funcionant sol i envia l'estat quan to
 
 Quan un torneig acaba, el màster en desa un resum a `historial/{codi}` (Firebase) i una còpia al dispositiu.
 Qualsevol dispositiu veu l'historial i pot obrir els torneigs (en mode consulta). Per esborrar-ne un cal
-ser-ne el màster o saber-ne el PIN. Sense connexió es mostren només els torneigs acabats al dispositiu.
+ser-ne el màster o saber-ne el PIN, i mai des d'un dispositiu de consulta: aquests només poden mirar (no creen
+torneigs, no apunten ni modifiquen resultats i no esborren res). Sense connexió es mostren només els torneigs acabats al dispositiu.
 
 ## Versions
 
@@ -54,7 +55,8 @@ versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i
 
 - **Marcador en directe**: el màster suma gols amb + i − al partit que es juga; els altres dispositius el veuen al
   moment. Quan una partida arriba als 11 gols, el resultat passa a les caselles i només cal prémer Desar.
-- **Jugar ara**: el màster pot avançar qualsevol partit de la cua (per exemple, si un equip ha de marxar).
+- **Canviar l'ordre**: a «Propers partits», el màster arrossega un partit per la nansa ⠿ amunt o avall (per exemple,
+  si un equip ha de marxar). El que s'està jugant ara no es mou.
 - La pantalla no s'apaga mentre es veu un torneig en joc.
 - Al final, **Compartir el resultat** crea una imatge amb el podi i el camí del campió.
 - A l'historial, **Estadístiques** de tots els torneigs (títols, finals, % de victòries i palmarès de cada equip).

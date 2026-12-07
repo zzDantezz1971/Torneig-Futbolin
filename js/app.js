@@ -5,7 +5,7 @@ import { CONFIG_PER_DEFECTE } from './domini/temps.js';
 import { opcions, generarFormats, fasesDelFormat, teTercerLloc, NOM_FASE } from './domini/formats.js';
 import { llegirPartides } from './domini/partides.js';
 import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } from './actualitzacio.js';
-import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, jugarAra, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, historial, idsClassificats, podi, quadreEliminatoria, ordenarCua, camiDelCampio, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
@@ -97,6 +97,9 @@ function desarTorneig() {
 // Rol del dispositiu: 'organitzador' (ha creat o portat un torneig) o 'consulta' (només n'ha seguit).
 // Els dispositius de consulta no veuen el botó de crear torneig.
 const CLAU_ROL = 'torneig-futboli-rol';
+
+// Partit que s'està arrossegant per canviar l'ordre de la cua (vegeu més avall).
+let arrossegament = null;
 
 function rolDispositiu() {
   const rol = carregar(CLAU_ROL);
@@ -282,6 +285,7 @@ function obrirHistorial(id) {
 
 /** Esborra de l'historial el torneig que s'està mirant (el compartit demana ser-ne el màster o el PIN). */
 async function esborrarDeLHistorial() {
+  if (!potCrear()) return;
   const codi = consulta?.origen === 'historial' ? consulta.codi : torneig?.codi ?? null;
   const creat = torneig?.creat;
   if (!(await confirmar("Vols esborrar aquest torneig de l'historial? Deixarà de sortir a tots els dispositius.", { icona: '🗑', titol: "Esborrar de l'historial", acceptar: 'Esborrar', perill: true }))) return;
@@ -532,6 +536,7 @@ function botoInstallar() {
 }
 
 function pintar() {
+  if (arrossegament) return; // es torna a pintar en deixar anar el partit
   // Es manté on s'havia desplaçat el quadre (es torna a pintar quan arriben resultats).
   const scrolls = [...app.querySelectorAll('.quadre-scroll')].map((e) => [e.scrollLeft, e.scrollTop]);
   const complet = app.querySelector('.quadre-complet');
@@ -542,6 +547,7 @@ function pintar() {
       .filter((e) => e.value !== '')
       .map((e) => [`${e.closest('.partit')?.dataset.partit}|${e.dataset.i}|${e.dataset.costat}`, e.value]),
   );
+  if (!potCrear() && ['inscripcions', 'opcions'].includes(ui.pantalla)) ui.pantalla = 'inici';
   document.body.classList.toggle('en-joc', ui.pantalla === 'joc' || ui.pantalla === 'campio');
   const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, estadistiques: pantallaEstadistiques, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
   app.innerHTML = pantalles[ui.pantalla]();
@@ -804,7 +810,7 @@ function blocDirecte(c, p) {
     </div>`;
 }
 
-function targetaPartit(c, p) {
+function targetaPartit(c, p, { movible = false } = {}) {
   const costat = (id, etiqueta) =>
     id
       ? `<span class="nom ${p.guanyador === id ? 'guanyador' : ''}">${enllacEquip(c, id)}</span>`
@@ -830,7 +836,6 @@ function targetaPartit(c, p) {
       <div class="error"></div>
       <div class="partit-botons">
         ${ui.editant.has(p.id) ? '<button class="btn btn-secundari btn-petit" data-accio="cancellar">Cancel·lar</button>' : ''}
-        ${!p.acabat && c.ara !== p ? '<button class="btn btn-secundari btn-petit" data-accio="jugar-ara">⏫ Jugar ara</button>' : ''}
         <button class="btn btn-principal btn-petit" data-accio="desar-partit">✔ Desar</button>
       </div>
       ${p.partides.length ? '<div class="partit-accions"><button class="btn-text" data-accio="esborrar">Esborrar resultat</button></div>' : ''}`;
@@ -848,8 +853,8 @@ function targetaPartit(c, p) {
     }
   }
   return `
-    <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
-      <div class="partit-cap"><span><span class="fase-nom">${nomFase(p)}</span>${p.millorDe > 1 ? '<span class="fase-millor">al millor de 3</span>' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
+    <div class="partit ${p.acabat ? 'acabat' : ''} ${movible ? 'movible' : ''}" data-partit="${p.id}">
+      <div class="partit-cap"><span>${movible ? '<span class="nansa" title="Arrossega per canviar l\'ordre" aria-label="Arrossega per canviar l\'ordre">⠿</span>' : ''}<span class="fase-nom">${nomFase(p)}</span>${p.millorDe > 1 ? '<span class="fase-millor">al millor de 3</span>' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
       <div class="partit-equips">${costat(p.a, p.etiquetaA)}<span class="marcador">${marcador(p)}</span>${costat(p.b, p.etiquetaB)}</div>
       ${cos}
     </div>`;
@@ -893,8 +898,10 @@ function pantallaJoc() {
   let contingut = '';
   if (ui.pestanya === 'partits') {
     const pendents = c.cua.filter((p) => p !== c.ara);
+    const movible = (p) => mestre && !!(p.a && p.b);
+    const ajuda = pendents.filter(movible).length > 1 ? '<p class="suau ajuda-arrossegar">Arrossega ⠿ un partit amunt o avall per canviar l\'ordre.</p>' : '';
     contingut = pendents.length
-      ? `<div class="titol-fase">Propers partits</div>${pendents.map((p) => targetaPartit(c, p)).join('')}`
+      ? `<div class="titol-fase">Propers partits</div>${ajuda}<div class="llista-cua">${pendents.map((p) => targetaPartit(c, p, { movible: movible(p) })).join('')}</div>`
       : '<p class="suau centre">No queda cap altre partit per jugar.</p>';
   } else if (ui.pestanya === 'jugats') {
     const jugats = c.partits.filter((p) => p.acabat).sort((x, y) => (y.hora ?? 0) - (x.hora ?? 0));
@@ -1243,7 +1250,7 @@ async function modalMenu() {
       <p class="suau">Torneig del ${dataCurta(torneig.creat)}, guardat a l'historial.</p>
       <div class="botonera" style="flex-direction:column">
         <button class="btn btn-secundari" data-accio="anar-historial">← Tornar a l'historial</button>
-        <button class="btn btn-secundari" data-accio="esborrar-historial">🗑 Esborrar de l'historial</button>
+        ${potCrear() ? `<button class="btn btn-secundari" data-accio="esborrar-historial">🗑 Esborrar de l'historial</button>` : ''}
       </div>
     ${peuVersio()}`);
     return;
@@ -1565,18 +1572,6 @@ const accions = {
     torneig = { ...torneig, enDirecte: { id: p.id, partides, a, b } };
     desarTorneig();
   },
-  async 'jugar-ara'(el) {
-    const id = el.closest('.partit').dataset.partit;
-    const c = calcular(torneig);
-    const d = c.ara ? directeDe(c.ara) : null;
-    if (d && (d.a + d.b > 0 || d.partides.length)) {
-      const ok = await confirmar("El partit que s'està jugant ara té el marcador en marxa i es perdrà.", { icona: '⏫', titol: 'Jugar aquest partit ara?', acceptar: 'Jugar-lo ara', perill: true });
-      if (!ok) return false;
-    }
-    torneig = { ...jugarAra(torneig, id), enDirecte: null };
-    desarTorneig();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  },
   async 'compartir-resultat'(el) {
     if (!torneig) return false;
     const c = calcular(torneig);
@@ -1682,11 +1677,18 @@ const accions = {
   },
 };
 
+// Accions que canvien alguna cosa. Un dispositiu de consulta només pot mirar: no crea torneigs ni esborra
+// l'historial; i dins d'un torneig, només el màster apunta, modifica, esborra o finalitza.
+const ACCIONS_ORGANITZADOR = new Set(['crear', 'anar-inscripcions', 'veure-opcions', 'triar-format', 'millor-de', 'comencar', 'esborrar-historial', 'nou-torneig']);
+const ACCIONS_MESTRE = new Set(['gol', 'desar-partit', 'modificar', 'cancellar', 'esborrar', 'finalitzar', 'nou-torneig']);
+
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-accio]');
   if (!el || el.disabled) return;
   const accio = accions[el.dataset.accio];
   if (!accio) return;
+  if (ACCIONS_ORGANITZADOR.has(el.dataset.accio) && !potCrear()) return;
+  if (ACCIONS_MESTRE.has(el.dataset.accio) && !mestre) return;
   const resultat = accio(el);
   if (resultat instanceof Promise) resultat.then((v) => v !== false && pintar()).catch((e) => console.error(e));
   else if (resultat !== false) pintar();
@@ -1771,6 +1773,65 @@ document.addEventListener('keydown', (ev) => {
     seguent.focus();
   } else ev.target.blur();
 });
+
+// ---------- Arrossegar partits per canviar l'ordre de la cua (només el màster) ----------
+
+const idsCua = (llista) => [...llista.querySelectorAll('.partit.movible')].map((e) => e.dataset.partit);
+
+document.addEventListener('pointerdown', (ev) => {
+  const nansa = ev.target.closest('.nansa');
+  if (!nansa || !mestre || !torneig || arrossegament) return;
+  const carta = nansa.closest('.partit');
+  const llista = carta?.closest('.llista-cua');
+  if (!llista) return;
+  ev.preventDefault();
+  nansa.setPointerCapture?.(ev.pointerId);
+  arrossegament = { carta, llista, inici: ev.pageY, dalt: carta.getBoundingClientRect().top + scrollY, abans: idsCua(llista).join() };
+  carta.classList.add('arrossegant');
+});
+
+document.addEventListener('pointermove', (ev) => {
+  const a = arrossegament;
+  if (!a) return;
+  ev.preventDefault();
+  // Desplaçament automàtic a prop de les vores de la pantalla.
+  if (ev.clientY < 70) scrollBy(0, -12);
+  else if (ev.clientY > innerHeight - 70) scrollBy(0, 12);
+  const y = ev.clientY + scrollY;
+  for (const altra of a.llista.querySelectorAll('.partit.movible')) {
+    if (altra === a.carta) continue;
+    const r = altra.getBoundingClientRect();
+    const mig = r.top + scrollY + r.height / 2;
+    const posicio = a.carta.compareDocumentPosition(altra);
+    if (posicio & Node.DOCUMENT_POSITION_PRECEDING && y < mig) {
+      altra.before(a.carta);
+      break;
+    }
+    if (posicio & Node.DOCUMENT_POSITION_FOLLOWING && y > mig) {
+      altra.after(a.carta);
+    }
+  }
+  a.carta.style.transform = '';
+  const natural = a.carta.getBoundingClientRect().top + scrollY;
+  a.carta.style.transform = `translateY(${a.dalt + (y - a.inici) - natural}px)`;
+});
+
+function acabarArrossegament() {
+  const a = arrossegament;
+  if (!a) return;
+  arrossegament = null;
+  a.carta.classList.remove('arrossegant');
+  a.carta.style.transform = '';
+  const ids = idsCua(a.llista);
+  if (ids.join() !== a.abans && torneig) {
+    const c = calcular(torneig);
+    torneig = ordenarCua(torneig, [...(c.ara ? [c.ara.id] : []), ...ids]);
+    desarTorneig();
+  }
+  pintar();
+}
+document.addEventListener('pointerup', acabarArrossegament);
+document.addEventListener('pointercancel', acabarArrossegament);
 
 // L'hora prevista de final s'actualitza cada minut sense tornar a pintar (per no perdre el que s'està escrivint).
 setInterval(() => {

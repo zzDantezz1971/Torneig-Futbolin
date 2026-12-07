@@ -8,7 +8,7 @@ import { rondesLliga, ordenarPerUnaTaula } from '../js/domini/calendari.js';
 import { validarPartida, resumEnfrontament } from '../js/domini/partides.js';
 import { classificar, classificats } from '../js/domini/classificacio.js';
 import { ordreCapsDeSerie, primeraRonda } from '../js/domini/eliminatoria.js';
-import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra } from '../js/domini/torneig.js';
+import { crearTorneig, calcular, desarResultat, quadreEliminatoria, jugarAra, ordenarCua } from '../js/domini/torneig.js';
 import { estadistiques } from '../js/domini/estadistiques.js';
 
 const UN = { grups: 1, vuitens: 1, quarts: 1, semis: 1, final: 1 };
@@ -316,6 +316,21 @@ test('"Jugar ara": el partit avançat passa a ser el que es juga', () => {
   // Un cop jugat, el següent torna a ser el de l'ordre normal.
   const jugat = desarResultat(jugarAra(estat, cinque.id), despres.ara, [[6, 5]]);
   assert.equal(calcular(jugat).ara.id, abans.cua[0].id);
+});
+
+test('arrossegar partits: la cua queda en l\'ordre triat i l\'actual no canvia', () => {
+  const format = generarFormats(10).find((f) => f.id === 'g5.5-k8');
+  const estat = crearTorneig({ noms: Array.from({ length: 10 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(2) });
+  const abans = calcular(estat);
+  const [ara, x1, x2, x3, ...resta] = abans.cua.map((p) => p.id);
+  const despres = calcular(ordenarCua(estat, [ara, x3, x1, x2, ...resta]));
+  assert.equal(despres.ara.id, ara);
+  assert.deepEqual(despres.cua.slice(0, 4).map((p) => p.id), [ara, x3, x1, x2]);
+  assert.equal(despres.seguent.id, x3);
+  assert.equal(despres.cua.length, abans.cua.length);
+  // Un cop jugat l'actual, es juga el que s'ha posat primer.
+  const jugat = desarResultat(ordenarCua(estat, [ara, x3, x1, x2, ...resta]), despres.ara, [[6, 5]]);
+  assert.equal(calcular(jugat).ara.id, x3);
 });
 
 test('estadístiques de diversos torneigs per nom d\'equip', () => {
