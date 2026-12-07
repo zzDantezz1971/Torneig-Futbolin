@@ -48,3 +48,32 @@ function evitarMateixGrup(parelles) {
     }
   }
 }
+
+/**
+ * Creuaments clàssics quan de cada grup passen els mateixos equips i cap "millor tercer":
+ * - 2 grups, semis:  1r A – 2n B | 1r B – 2n A
+ * - 2 grups, quarts: 1r A – 4t B, 2n B – 3r A | 1r B – 4t A, 2n A – 3r B
+ * - 4 grups, quarts: 1r A – 2n B, 1r C – 2n D | 1r B – 2n A, 1r D – 2n C
+ * Els dos primers de grup només es poden trobar a la final.
+ * Retorna parelles [[grup, posicio], [grup, posicio]] (grup des de 0, posició des de 1), o null si no s'aplica.
+ */
+export function creuamentsClassics(grups, perGrup) {
+  if (grups === 2 && perGrup === 2) return [[[0, 1], [1, 2]], [[1, 1], [0, 2]]];
+  if (grups === 2 && perGrup === 4) {
+    return [
+      [[0, 1], [1, 4]],
+      [[1, 2], [0, 3]],
+      [[1, 1], [0, 4]],
+      [[0, 2], [1, 3]],
+    ];
+  }
+  if (grups === 4 && perGrup === 2) {
+    return [
+      [[0, 1], [1, 2]],
+      [[2, 1], [3, 2]],
+      [[1, 1], [0, 2]],
+      [[3, 1], [2, 2]],
+    ];
+  }
+  return null;
+}

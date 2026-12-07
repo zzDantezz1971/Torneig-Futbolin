@@ -8,10 +8,11 @@ import { faseSegonsEquips, midesGrups, potenciaDe2 } from './formats.js';
 import { rondesLliga, ordenarPerUnaTaula } from './calendari.js';
 import { resumEnfrontament } from './partides.js';
 import { classificar, classificats } from './classificacio.js';
-import { primeraRonda } from './eliminatoria.js';
+import { primeraRonda, creuamentsClassics } from './eliminatoria.js';
 
 export const VERSIO = 2;
 export const LLETRES_GRUP = 'ABCDEFGH';
+const ORDINALS = ['', '1r', '2n', '3r', '4t', '5è', '6è', '7è', '8è'];
 
 /** Crea un torneig nou. El sorteig dels equips es fa aquí. */
 export function crearTorneig({ nom = '', noms, format, millorDe, tercerLloc, config = CONFIG_PER_DEFECTE, aleatori = Math.random, ara = Date.now() }) {
@@ -118,7 +119,19 @@ export function calcular(estat) {
   const semis = [];
   if (midaQuadre >= 2) {
     let ronda = [];
-    const parelles = llavors ? primeraRonda(llavors, midaQuadre) : Array.from({ length: midaQuadre / 2 }, () => [null, null]);
+    // Amb grups i sense "millors tercers", creuaments clàssics (1r A – 4t B...). Si no, per caps de sèrie.
+    const classics =
+      estat.format.tipus === 'grups' && estat.grups.length > 1 && !estat.format.millors
+        ? creuamentsClassics(estat.grups.length, estat.format.perGrup)
+        : null;
+    let parelles;
+    let etiquetes = null;
+    if (classics) {
+      parelles = classics.map((parella) => parella.map(([g, pos]) => (grupsAcabats ? classificacions[g][pos - 1]?.id ?? null : null)));
+      etiquetes = classics.map((parella) => parella.map(([g, pos]) => `${ORDINALS[pos] ?? pos + 'è'} Grup ${LLETRES_GRUP[g]}`));
+    } else {
+      parelles = llavors ? primeraRonda(llavors, midaQuadre) : Array.from({ length: midaQuadre / 2 }, () => [null, null]);
+    }
     let r = 0;
     for (let mida = midaQuadre; mida >= 2; mida /= 2, r++) {
       const fase = faseSegonsEquips(mida);
@@ -135,7 +148,9 @@ export function calcular(estat) {
           a = ronda[2 * i].guanyador;
           b = ronda[2 * i + 1].guanyador;
         }
-        nova.push(afegir({ id: `E${r}-${i}`, fase, ronda: r, a, b, millorDe: md, passaDirecte }));
+        const p = afegir({ id: `E${r}-${i}`, fase, ronda: r, a, b, millorDe: md, passaDirecte });
+        if (r === 0 && etiquetes) [p.etiquetaA, p.etiquetaB] = etiquetes[i];
+        nova.push(p);
       }
       if (fase === 'semis') semis.push(...nova);
       if (fase === 'final' && estat.tercerLloc && semis.length === 2) {

@@ -531,10 +531,10 @@ function marcador(p) {
 }
 
 function targetaPartit(c, p) {
-  const costat = (id) =>
+  const costat = (id, etiqueta) =>
     id
       ? `<span class="nom ${p.guanyador === id ? 'guanyador' : ''}">${enllacEquip(c, id)}</span>`
-      : `<span class="nom pendent">Per decidir</span>`;
+      : `<span class="nom pendent">${escapar(etiqueta ?? 'Per decidir')}</span>`;
   const editable = mestre && p.a && p.b && (!p.acabat || ui.editant.has(p.id));
   let cos = '';
   if (editable) {
@@ -572,7 +572,7 @@ function targetaPartit(c, p) {
   return `
     <div class="partit ${p.acabat ? 'acabat' : ''}" data-partit="${p.id}">
       <div class="partit-cap"><span>${nomFase(p)}${p.millorDe > 1 ? ' · al millor de 3' : ''}</span><span>${p.acabat ? '✔ Jugat' : ''}</span></div>
-      <div class="partit-equips">${costat(p.a)}<span class="marcador">${marcador(p)}</span>${costat(p.b)}</div>
+      <div class="partit-equips">${costat(p.a, p.etiquetaA)}<span class="marcador">${marcador(p)}</span>${costat(p.b, p.etiquetaB)}</div>
       ${cos}
     </div>`;
 }

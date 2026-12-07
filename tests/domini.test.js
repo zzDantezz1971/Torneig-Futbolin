@@ -256,3 +256,23 @@ test('llegir les caselles d\'un enfrontament', async () => {
   assert.match(llegirPartides([['6', '5'], ['7', '4'], ['0', '11']], 3).error, /no cal/);
   assert.equal(llegirPartides([['6', '5'], ['', ''], ['7', '4']], 3).fila, 1);
 });
+
+test('2 grups de 5 i quarts: 1r A – 4t B, 2n B – 3r A, 1r B – 4t A, 2n A – 3r B', () => {
+  const format = generarFormats(10).find((f) => f.id === 'g5.5-k8');
+  const estat = crearTorneig({ noms: Array.from({ length: 10 }, (_, i) => `E${i + 1}`), format, millorDe: UN, tercerLloc: false, aleatori: llavor(6) });
+  const abans = calcular(estat);
+  assert.deepEqual(abans.partits.filter((p) => p.fase === 'quarts').map((p) => [p.etiquetaA, p.etiquetaB]), [
+    ['1r Grup A', '4t Grup B'],
+    ['2n Grup B', '3r Grup A'],
+    ['1r Grup B', '4t Grup A'],
+    ['2n Grup A', '3r Grup B'],
+  ]);
+  const { c } = jugarTot(estat);
+  const pos = (g, n) => c.classificacions[g][n - 1].id;
+  assert.deepEqual(c.partits.filter((p) => p.fase === 'quarts').map((p) => [p.a, p.b]), [
+    [pos(0, 1), pos(1, 4)],
+    [pos(1, 2), pos(0, 3)],
+    [pos(1, 1), pos(0, 4)],
+    [pos(0, 2), pos(1, 3)],
+  ]);
+});
