@@ -380,6 +380,10 @@ body.sense-scroll { overflow: hidden; }
 .dir-partida-res b { font-weight: 900; color: var(--suau); }
 .dir-partida-res b.guanya { color: var(--or); }
 .dir-partida-guanyador { font-size: 12px; color: var(--suau); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dir-guanyador { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(240, 180, 41, 0.12); border: 2px solid var(--or); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.dir-guanyador-etiqueta { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; color: var(--or); }
+.dir-guanyador-nom { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
+.dir-guanyador-res { font-size: 12px; color: var(--suau); }
 
 
 /* ---------- Estadístiques ---------- */

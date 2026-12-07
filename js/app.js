@@ -800,6 +800,7 @@ function blocDirecte(c, p) {
       <div class="dir-titol">${enMarxa ? '<span class="punt-viu"></span> En directe' : '⚽ Marcador'}${titol ? ` · ${titol}` : ''}</div>
       ${acabat ? '' : `<div class="dir-marcador">${gols('a', d.a)}<span class="dir-sep">–</span>${gols('b', d.b)}</div>`}
       ${anteriors}
+      ${acabat ? `<div class="dir-guanyador"><span class="dir-guanyador-etiqueta">🏆 Guanya l'enfrontament</span><span class="dir-guanyador-nom">${escapar(c.nom(resum.guanyador === 'a' ? p.a : p.b))}</span><span class="dir-guanyador-res">${resum.guanyador === 'a' ? `${resum.guanyadesA}-${resum.guanyadesB}` : `${resum.guanyadesB}-${resum.guanyadesA}`} en partides</span></div>` : ''}
     </div>`;
 }
 
