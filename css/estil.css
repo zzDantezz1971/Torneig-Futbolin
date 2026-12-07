@@ -280,7 +280,7 @@ tr.classificat td { color: var(--verd); }
 .qd-nom { flex: 1; overflow-wrap: anywhere; }
 .qd-origen { flex: none; font-size: 10px; font-weight: 800; color: #000; background: #8a8a8a; border-radius: 4px; padding: 1px 4px; }
 .qd-punts { flex: none; min-width: 16px; text-align: right; font-weight: 900; }
-.qd-fila.guanya .qd-nom { font-weight: 800; color: var(--text); }
+.qd-fila.guanya .qd-nom { font-weight: 800; color: var(--or); }
 .qd-fila.guanya .qd-punts { color: var(--or); }
 .qd-fila.perd { opacity: 0.45; }
 .qd-fila.marcat { background: rgba(242, 169, 0, 0.28); opacity: 1; }
