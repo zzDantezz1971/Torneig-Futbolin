@@ -679,7 +679,15 @@ function pantallaInici() {
       </div>
       ${enJocAqui}
       ${seguir}
-      ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
+      ${
+        potCrear()
+          ? `<button class="boto-crear ${torneig ? 'secundari' : ''}" data-accio="crear">
+              <span class="bc-icona"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+              <span class="bc-text"><b>Crear torneig</b><small>Inscriu els equips i tria el format</small></span>
+              <svg class="bc-fletxa" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+            </button>`
+          : ''
+      }
       <nav class="inici-menu">
         <button data-accio="anar-historial">
           <span class="im-icona"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg></span>

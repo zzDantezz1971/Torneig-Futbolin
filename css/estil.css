@@ -737,3 +737,16 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .im-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .im-text b { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .im-text small { font-size: 12px; color: var(--suau); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inici: botó de crear torneig */
+.boto-crear { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 16px; cursor: pointer; text-align: left; font: inherit;
+    color: #1a1300; background: linear-gradient(135deg, #ffd25e, #f2a900 55%, #d88f00); box-shadow: 0 6px 20px rgba(242, 169, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.boto-crear:active { transform: translateY(1px); filter: brightness(0.96); }
+.bc-icona { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); }
+.bc-icona svg { width: 22px; height: 22px; fill: none; stroke: var(--or); stroke-width: 2.6; stroke-linecap: round; }
+.bc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bc-text b { font-size: 18px; font-weight: 900; letter-spacing: 0.01em; }
+.bc-text small { font-size: 13px; font-weight: 600; color: rgba(26, 19, 0, 0.72); }
+.bc-fletxa { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+.boto-crear.secundari { color: var(--text); background: var(--targeta); border: 1px solid #2e2f33; box-shadow: none; }
+.boto-crear.secundari .bc-icona { background: rgba(242, 169, 0, 0.12); border: 1px solid rgba(242, 169, 0, 0.3); }
+.boto-crear.secundari .bc-text small { color: var(--suau); }
