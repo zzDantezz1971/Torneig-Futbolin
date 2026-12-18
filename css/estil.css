@@ -785,3 +785,4 @@ textarea:focus, .camp select:focus, .camp input:focus { outline: none; border-co
 .previsualitzacio .qd-partit.ara-juga { border-color: #333; box-shadow: none; }
 .previsualitzacio .quadre-scroll { overflow: hidden; margin: 12px 0; padding: 0; width: auto; }
 .previsualitzacio .qd-tot { width: max-content; }
+.previsualitzacio .qd-col-grups > .qd-titol small { display: none; }

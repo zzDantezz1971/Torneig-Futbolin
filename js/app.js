@@ -2008,10 +2008,9 @@ const accions = {
     if (!o) return false;
     const fases = fasesDelFormat(o.format);
     const millorDe = Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, fases.includes(f) ? esborrany.millorDe[f] : 1]));
-    const n = llegirEquips(esborrany.text).length;
-    // Només per veure'l: equips sense nom i sense sorteig. No es desa enlloc.
+    // Només per veure'l: els equips en l'ordre escrit, sense sorteig. No es desa enlloc.
     const prova = crearTorneig({
-      noms: Array.from({ length: n }, (_, i) => `Equip ${i + 1}`),
+      noms: llegirEquips(esborrany.text),
       format: o.format,
       millorDe,
       tercerLloc: esborrany.tercerLloc && teTercerLloc(o.format),
@@ -2019,18 +2018,23 @@ const accions = {
       aleatori: () => 0.5,
     });
     const c = calcular(prova);
-    const desQuadre = ui.quadreDes;
+    // arbre() mira el torneig actual per saber si té grups: el canviem un moment pel de prova.
+    const [desQuadre, real] = [ui.quadreDes, torneig];
     ui.quadreDes = null;
-    const quadre = arbre(c, { senseGrups: true });
-    ui.quadreDes = desQuadre;
-    const grups = o.format.tipus === 'grups' && prova.grups.length > 1 ? `<p class="suau centre">${prova.grups.length} grups: ${prova.grups.map((g, i) => `Grup ${LLETRES_GRUP[i]} (${g.length} equips)`).join(' · ')}</p>` : '';
+    torneig = prova;
+    let quadre;
+    try {
+      quadre = arbre(c);
+    } finally {
+      torneig = real;
+      ui.quadreDes = desQuadre;
+    }
     obrirModal(`
       <div class="previsualitzacio">
         <h2>${escapar(o.titol)}</h2>
         <p class="suau centre">${escapar(o.detall)}</p>
-        ${grups}
         ${quadre ? `<div class="prev-quadre">${quadre}</div>` : '<p class="suau centre">Aquest format no té eliminatòries: guanya el primer de la lliga.</p>'}
-        <p class="suau centre prev-nota">Només és una vista prèvia: els equips surten per sorteig en començar el torneig.</p>
+        <p class="suau centre prev-nota">Només és una vista prèvia: en començar, el sorteig repartirà els equips als grups.</p>
       </div>`);
     // Que el quadre hi càpiga sencer, sense haver de desplaçar-lo de costat.
     const caixa = modalCos.querySelector('.prev-quadre');
