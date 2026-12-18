@@ -8,6 +8,7 @@ import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } fr
 import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, progresFases, liniaTemps, camiDelCampio, fitxaEquip, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { tocarFanfara, aturarFanfara, festa } from './celebracio.js';
+import { iconitzar, icEmoji } from './icones.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -608,7 +609,7 @@ function pintar() {
   document.body.classList.toggle('ample', ['joc', 'campio'].includes(ui.pantalla) && !!torneig && esPantallaAmple());
   document.body.classList.toggle('mode-tv', ['joc', 'campio'].includes(ui.pantalla) && !!torneig && esModeTV());
   const pantalles = { inici: pantallaInici, seguir: pantallaSeguir, historial: pantallaHistorial, estadistiques: pantallaEstadistiques, inscripcions: pantallaInscripcions, opcions: pantallaOpcions, joc: pantallaJoc, campio: pantallaCampio };
-  app.innerHTML = pantalles[ui.pantalla]();
+  app.innerHTML = iconitzar(pantalles[ui.pantalla]());
   app.querySelectorAll('.quadre-scroll').forEach((e, i) => scrolls[i] && ([e.scrollLeft, e.scrollTop] = scrolls[i]));
   if (!ui.oblidarEscrits) {
     for (const e of app.querySelectorAll('.gols')) {
@@ -768,7 +769,7 @@ function llistaOpcions() {
   return opcions(noms.length, esborrany.millorDe, esborrany.tercerLloc, esborrany.config);
 }
 
-const ETIQUETA_ESTAT = { ok: '✅ Hi cap', just: '⚠️ Just', no: '❌ No hi cap' };
+const ETIQUETA_ESTAT = { ok: `${icEmoji('✅')} Hi cap`, just: `${icEmoji('⚠️')} Just`, no: `${icEmoji('❌')} No hi cap` };
 
 function pantallaOpcions() {
   const noms = llegirEquips(esborrany.text);
@@ -1591,9 +1592,9 @@ let tancarDialeg = null;
 function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar', cancellar = 'Cancel·lar', perill = false, pin = false }) {
   tancarDialeg?.(pin ? null : false);
   return new Promise((resol) => {
-    dialeg.innerHTML = `
+    dialeg.innerHTML = iconitzar(`
       <div class="dialeg-caixa" role="alertdialog" aria-modal="true">
-        ${icona ? `<div class="dialeg-icona">${icona}</div>` : ''}
+        ${icona ? `<div class="dialeg-icona ${perill ? 'perill' : ''}">${icEmoji(icona)}</div>` : ''}
         ${titol ? `<h3 class="dialeg-titol">${escapar(titol)}</h3>` : ''}
         ${text ? `<p class="dialeg-text">${text}</p>` : ''}
         ${pin ? '<input class="dialeg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">' : ''}
@@ -1602,7 +1603,7 @@ function obrirDialeg({ icona = '', titol = '', text = '', acceptar = 'Acceptar',
           ${cancellar ? `<button class="btn btn-secundari" data-dialeg="no">${escapar(cancellar)}</button>` : ''}
           <button class="btn ${perill ? 'btn-perill-ple' : 'btn-principal'}" data-dialeg="si">${escapar(acceptar)}</button>
         </div>
-      </div>`;
+      </div>`);
     dialeg.hidden = false;
     const camp = dialeg.querySelector('.dialeg-pin');
     const fi = (valor) => {
@@ -1648,7 +1649,7 @@ function demanarPin(text) {
 }
 
 function obrirModal(html) {
-  modalCos.innerHTML = html;
+  modalCos.innerHTML = iconitzar(html);
   modal.hidden = false;
 }
 
@@ -1755,7 +1756,7 @@ async function modalMenu() {
     <h2>Menú</h2>
     ${compartir}
     <div class="botonera" style="flex-direction:column">
-      <button class="btn btn-secundari" data-accio="anar-inici">Anar a l'inici</button>
+      <button class="btn btn-secundari" data-accio="anar-inici">🏠 Anar a l'inici</button>
       <button class="btn btn-secundari" data-accio="finalitzar">🏁 Finalitzar torneig</button>
       <button class="btn btn-secundari" data-accio="nou-torneig">🔄 Nou torneig</button>
     </div>
