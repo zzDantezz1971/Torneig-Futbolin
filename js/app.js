@@ -673,17 +673,25 @@ function pantallaInici() {
   return `
     <div class="inici inici-nou">
       <div class="inici-cap">
-        <img src="icon-192.png?v=2" alt="" width="104" height="104">
+        <img src="icon-192.png?v=3" alt="" width="104" height="104">
         <h1>Torneig de Futbolí</h1>
         <div class="inici-lloc">La Sitgetana</div>
       </div>
       ${enJocAqui}
       ${seguir}
       ${potCrear() ? `<button class="btn ${torneig ? 'btn-secundari' : 'btn-principal'}" data-accio="crear">➕ Crear torneig</button>` : ''}
-      <div class="inici-graella">
-        <button class="caixa" data-accio="anar-historial"><span>📜</span>Historial</button>
-        <button class="caixa" data-accio="anar-estadistiques"><span>📊</span>Estadístiques</button>
-      </div>
+      <nav class="inici-menu">
+        <button data-accio="anar-historial">
+          <span class="im-icona"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="im-text"><b>Historial</b><small>Torneigs jugats i campions</small></span>
+          <span class="im-fletxa">›</span>
+        </button>
+        <button data-accio="anar-estadistiques">
+          <span class="im-icona"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>
+          <span class="im-text"><b>Estadístiques</b><small>Rànquing, títols i finals dels equips</small></span>
+          <span class="im-fletxa">›</span>
+        </button>
+      </nav>
       ${botoInstallar()}
       ${potCrear() ? '' : `<p class="suau nota-consulta">${enJoc?.estat === 'ok' && !seguir ? 'Ara no hi ha cap torneig en joc.<br>' : ''}📱 Aquest dispositiu és de consulta: els torneigs es creen des del dispositiu màster.</p>`}
     </div>`;
