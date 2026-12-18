@@ -770,3 +770,18 @@ body.mode-tv .app { max-width: none; height: 100dvh; padding: max(12px, env(safe
 .btn-seguir { flex-direction: column; gap: 2px; }
 textarea:focus, .camp select:focus, .camp input:focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 3px rgba(242, 169, 0, 0.18); }
 .estat .ic { width: 1.05em; height: 1.05em; margin-right: 3px; }
+/* Opcions de format: botó per veure com quedaria el quadre */
+.opcio { position: relative; }
+.opcio-veure { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 800;
+    background: #1f2125; border: 1px solid #34363b; color: var(--text); cursor: pointer; }
+.opcio-veure .ic { color: var(--or); }
+.opcio-veure:active { border-color: var(--or); }
+.modal-contingut:has(.previsualitzacio) { max-width: min(1100px, 96vw); }
+.previsualitzacio h2 { text-align: center; }
+.previsualitzacio .xips, .previsualitzacio .ajuda-quadre { display: none; }
+.previsualitzacio .quadre-scroll { overflow-x: auto; margin: 12px 0; }
+.prev-nota { font-size: 13px; }
+.previsualitzacio .qd-ara { display: none; }
+.previsualitzacio .qd-partit.ara-juga { border-color: #333; box-shadow: none; }
+.previsualitzacio .quadre-scroll { overflow: hidden; margin: 12px 0; padding: 0; width: auto; }
+.previsualitzacio .qd-tot { width: max-content; }

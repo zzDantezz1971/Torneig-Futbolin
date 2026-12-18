@@ -8,7 +8,7 @@ import { VERSIO_APP, recarregarNet, versioPublicada, vigilarActualitzacions } fr
 import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminatoria, ordenarCua, zonaClassificacio, progresFases, liniaTemps, camiDelCampio, fitxaEquip, VERSIO, LLETRES_GRUP } from './domini/torneig.js';
 import { estadistiques } from './domini/estadistiques.js';
 import { tocarFanfara, aturarFanfara, festa } from './celebracio.js';
-import { iconitzar, icEmoji } from './icones.js';
+import { iconitzar, icEmoji, ic } from './icones.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -794,6 +794,7 @@ function pantallaOpcions() {
           <span><b>~${formatDurada(o.temps.esperat)}</b>${pitjor}</span>
           <span>fi cap a les <b>${fi}</b></span>
         </div>
+        ${o.estat === 'no' ? '' : `<span class="opcio-veure" role="button" tabindex="0" data-accio="previsualitzar" data-id="${o.format.id}">${ic('ull')}Veure el quadre</span>`}
       </button>`;
   };
   const possibles = llista.filter((o) => o.estat !== 'no');
@@ -2001,6 +2002,44 @@ const accions = {
     ui.pantalla = 'joc';
     ui.pestanya = 'partits';
     window.scrollTo(0, 0);
+  },
+  previsualitzar(el) {
+    const o = llistaOpcions().find((x) => x.format.id === el.dataset.id);
+    if (!o) return false;
+    const fases = fasesDelFormat(o.format);
+    const millorDe = Object.fromEntries(FASES_CONFIGURABLES.map((f) => [f, fases.includes(f) ? esborrany.millorDe[f] : 1]));
+    const n = llegirEquips(esborrany.text).length;
+    // Només per veure'l: equips sense nom i sense sorteig. No es desa enlloc.
+    const prova = crearTorneig({
+      noms: Array.from({ length: n }, (_, i) => `Equip ${i + 1}`),
+      format: o.format,
+      millorDe,
+      tercerLloc: esborrany.tercerLloc && teTercerLloc(o.format),
+      config: esborrany.config,
+      aleatori: () => 0.5,
+    });
+    const c = calcular(prova);
+    const desQuadre = ui.quadreDes;
+    ui.quadreDes = null;
+    const quadre = arbre(c, { senseGrups: true });
+    ui.quadreDes = desQuadre;
+    const grups = o.format.tipus === 'grups' && prova.grups.length > 1 ? `<p class="suau centre">${prova.grups.length} grups: ${prova.grups.map((g, i) => `Grup ${LLETRES_GRUP[i]} (${g.length} equips)`).join(' · ')}</p>` : '';
+    obrirModal(`
+      <div class="previsualitzacio">
+        <h2>${escapar(o.titol)}</h2>
+        <p class="suau centre">${escapar(o.detall)}</p>
+        ${grups}
+        ${quadre ? `<div class="prev-quadre">${quadre}</div>` : '<p class="suau centre">Aquest format no té eliminatòries: guanya el primer de la lliga.</p>'}
+        <p class="suau centre prev-nota">Només és una vista prèvia: els equips surten per sorteig en començar el torneig.</p>
+      </div>`);
+    // Que el quadre hi càpiga sencer, sense haver de desplaçar-lo de costat.
+    const caixa = modalCos.querySelector('.prev-quadre');
+    const dins = caixa?.querySelector('.qd-tot');
+    if (dins) {
+      const ample = dins.scrollWidth;
+      if (ample > caixa.clientWidth - 4) dins.style.zoom = ((caixa.clientWidth - 4) / ample).toFixed(3);
+    }
+    return false;
   },
   'obrir-jugat'(el) {
     if (!mestre) return false;

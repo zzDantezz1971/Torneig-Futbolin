@@ -77,3 +77,5 @@ versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i
 ## Icona
 
 Les icones (web, PWA i favicon) es generen amb `node eines/icona/generar.cjs` a partir de `eines/icona/dibuix.svg.txt`, amb el mateix format que Kasa Fit. Si canvien, cal pujar el `?v=` de `manifest.json` i `index.html`.
+
+A la pantalla de format, cada opció té **Veure el quadre**: mostra com quedarien les eliminatòries (amb «Equip 1», «Equip 2»…), sense sortejar ni començar res.
