@@ -73,3 +73,7 @@ versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i
 - La pantalla no s'apaga mentre es veu un torneig en joc.
 - Al final, **Compartir el resultat** crea una imatge amb el podi i el camí del campió.
 - A l'historial, **Estadístiques** de tots els torneigs (títols, finals, % de victòries i palmarès de cada equip).
+
+## Icona
+
+Les icones (web, PWA i favicon) es generen amb `node eines/icona/generar.cjs` a partir de `eines/icona/dibuix.svg.txt`, amb el mateix format que Kasa Fit. Si canvien, cal pujar el `?v=` de `manifest.json` i `index.html`.
