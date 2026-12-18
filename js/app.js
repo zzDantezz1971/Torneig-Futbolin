@@ -257,7 +257,7 @@ function pantallaEstadistiques() {
           : '<div class="caixa centre suau">Encara no hi ha cap torneig acabat.</div>'
     }
     <div class="barra-inferior">
-      <button class="btn btn-secundari" data-accio="anar-historial">← Historial</button>
+      <button class="btn btn-secundari" data-accio="anar-inici">← Inici</button>
     </div>`;
 }
 
