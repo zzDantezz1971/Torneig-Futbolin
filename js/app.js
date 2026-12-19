@@ -803,9 +803,14 @@ function pantallaOpcions() {
     const pastilles = fasesFormat
       .map((f, i) => {
         const text = f === 'grups' && o.format.grups?.length === 1 ? 'Lliga' : NOM_CURT[f] ?? (i === 0 ? 'Ronda prèvia' : f);
-        return `<span class="of-fase ${f === 'final' ? 'final' : ''}">${text}</span>`;
+        const md3 = esborrany.millorDe[f] === 3;
+        return `<span class="of-fase ${f === 'final' ? 'final' : ''} ${md3 ? 'md3' : ''}">${text}${md3 ? '<i class="of-md3" title="Al millor de 3 partides">×3</i>' : ''}</span>`;
       })
       .join('<span class="of-uneix"></span>');
+    const fasesMd3 = fasesFormat.filter((f) => esborrany.millorDe[f] === 3).map((f) => NOM_FASE[f].toLowerCase());
+    const liniaMd3 = fasesMd3.length
+      ? `<div class="of-md3-linia"><i class="of-md3">×3</i>Al millor de 3 partides: <b>${fasesMd3.length === fasesFormat.length ? 'tot el torneig' : escapar(fasesMd3.join(', ').replace(/, ([^,]*)$/, ' i $1'))}</b></div>`
+      : '';
     const pitjor = o.temps.pitjor > o.temps.esperat ? `fins a ${duradaCurta(o.temps.pitjor)}` : 'durada';
     return `
       <button class="opcio of ${triada ? 'triada' : ''} ${o.estat === 'no' ? 'no' : ''}" data-accio="triar-format" data-id="${o.format.id}" ${o.estat === 'no' ? 'disabled' : ''}>
@@ -814,6 +819,7 @@ function pantallaOpcions() {
           <span class="estat ${o.estat}">${ETIQUETA_ESTAT[o.estat]}</span>
         </div>
         <div class="of-fases">${pastilles}</div>
+        ${liniaMd3}
         <div class="of-detall">${escapar(o.detall)}</div>
         <div class="of-xifres">
           <span><b>${o.total}</b><small>partits</small></span>
