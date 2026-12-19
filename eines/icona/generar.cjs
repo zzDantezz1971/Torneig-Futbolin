@@ -1,5 +1,5 @@
 /* Genera les icones de l'app a partir de eines/icona/dibuix.svg.txt, amb el mateix format que Kasa Fit:
-   fons negre degradat, dos ninots daurats a la barra, la pilota, «Futbolí» i quatre ratlles de colors.
+   fons negre degradat, teulada daurada, la K i a sota el logo del futbolí (dos ninots a la barra i la pilota).
    Ús: node eines/icona/generar.cjs */
 const { chromium } = require('playwright');
 const fs = require('fs');
