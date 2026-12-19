@@ -1,5 +1,7 @@
 // Imatge del resultat final (podi i camí del campió) per compartir per WhatsApp o xarxes.
 
+import { esNatiu, compartirFitxer } from './natiu.js';
+
 const AMPLE = 1080;
 const ALT = 1350;
 const OR = '#f2a900';
@@ -107,6 +109,7 @@ export function imatgeResultat(dades) {
 
 /** Comparteix la imatge (WhatsApp, etc.) o, si el navegador no ho permet, la descarrega. */
 export async function compartirImatge(blob, nomFitxer, titol) {
+  if (esNatiu) return compartirFitxer(blob, nomFitxer, titol);
   const fitxer = new File([blob], nomFitxer, { type: 'image/png' });
   if (navigator.canShare?.({ files: [fitxer] })) {
     try {

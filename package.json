@@ -5,11 +5,21 @@
   "description": "Gestor de tornejos de futbolí de La Sitgetana",
   "scripts": {
     "test": "node --test",
-    "vendor": "esbuild eines/firebase.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/firebase.js && esbuild eines/qrcode.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/qrcode.js"
+    "vendor": "esbuild eines/firebase.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/firebase.js && esbuild eines/qrcode.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/qrcode.js && esbuild eines/capacitor.js --bundle --format=esm --minify --platform=browser --legal-comments=eof --outfile=js/vendor/capacitor.js",
+    "android": "cap sync android"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "esbuild": "^0.28.2",
     "firebase": "^13.4.0",
     "qrcode-generator": "^2.0.4"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3"
   }
 }

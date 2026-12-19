@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torneig de Futbolí</title>
+<!-- L'app Android carrega la web publicada (així sempre té l'última versió). Aquesta pàgina només es veu
+     si en obrir-la no hi ha connexió: es torna a provar sola quan torna internet. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #f3f4f6; font-family: system-ui, sans-serif; }
+  body { display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 22px; margin: 22px 0 8px; }
+  p { color: #a3a7ae; margin: 0 0 26px; line-height: 1.45; }
+  button { font: inherit; font-weight: 700; color: #1a1300; border: 0; border-radius: 14px; padding: 14px 26px;
+    background: linear-gradient(180deg, #ffd45c, #f2a900); box-shadow: 0 6px 18px rgba(242, 169, 0, .25); }
+</style>
+</head>
+<body>
+<main>
+  <img src="icona.png" alt="">
+  <h1>Sense connexió</h1>
+  <p>Cal internet per obrir el torneig.<br>Comprova el wifi o les dades mòbils.</p>
+  <button id="provar">Torna-ho a provar</button>
+</main>
+<script>
+  const WEB = 'https://zzdantezz1971.github.io/Torneig-Futbolin/';
+  const obrir = () => (location.href = WEB);
+  document.getElementById('provar').onclick = obrir;
+  addEventListener('online', obrir);
+</script>
+</body>
+</html>

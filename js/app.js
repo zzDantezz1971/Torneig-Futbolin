@@ -9,6 +9,7 @@ import { crearTorneig, calcular, desarResultat, historial, podi, quadreEliminato
 import { estadistiques } from './domini/estadistiques.js';
 import { tocarFanfara, aturarFanfara, festa } from './celebracio.js';
 import { iconitzar, icEmoji, ic } from './icones.js';
+import { esNatiu, pantallaEncesa, pantallaCompleta, enBotoEnrere, minimitzar, compartirEnllac } from './natiu.js';
 import { resumEnfrontament, GOLS_PARTIDA } from './domini/partides.js';
 
 const CLAU_TORNEIG = 'torneig-futboli';
@@ -481,6 +482,7 @@ function tancarQuadreComplet() {
     screen.orientation?.unlock?.();
   } catch {}
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  if (esNatiu) pantallaCompleta(false);
 }
 
 /** A pantalla completa el quadre s'amplia perquè ompli tota la pantalla. */
@@ -553,9 +555,14 @@ document.addEventListener('fullscreenchange', () => {
 // ---------- Pantalla sempre encesa (mentre es veu un torneig en joc) ----------
 
 let bloqueigPantalla = null;
+let encesaNatiu = false;
 
 async function mantenirPantallaEncesa() {
   const cal = ui.pantalla === 'joc' && torneig && document.visibilityState === 'visible' && !calcular(torneig).campio;
+  if (esNatiu) {
+    if (cal !== encesaNatiu) pantallaEncesa((encesaNatiu = cal));
+    return;
+  }
   try {
     if (cal && !bloqueigPantalla && navigator.wakeLock) {
       bloqueigPantalla = await navigator.wakeLock.request('screen');
@@ -587,7 +594,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 function botoInstallar() {
-  if (esApp()) return '';
+  if (esApp() || esNatiu) return '';
   if (promptInstallacio || esIOS()) return '<button class="btn-text boto-installar" data-accio="installar">📲 Instal·lar l\'app en aquest dispositiu</button>';
   return '';
 }
@@ -1965,7 +1972,8 @@ const accions = {
   },
   compartir() {
     const url = enllacConsulta(xarxa.codi);
-    if (navigator.share) navigator.share({ title: 'Torneig de futbolí', text: `Segueix el torneig en directe (codi ${xarxa.codi}):`, url }).catch(() => {});
+    if (esNatiu) compartirEnllac({ title: 'Torneig de futbolí', text: `Segueix el torneig en directe (codi ${xarxa.codi}):`, url });
+    else if (navigator.share) navigator.share({ title: 'Torneig de futbolí', text: `Segueix el torneig en directe (codi ${xarxa.codi}):`, url }).catch(() => {});
     else navigator.clipboard?.writeText(url).then(() => avisar('Enllaç copiat.', { icona: '📋' }), () => {});
     return false;
   },
@@ -2138,6 +2146,10 @@ const accions = {
     ui.quadreComplet = true;
     document.body.classList.add('sense-scroll');
     // A pantalla completa i apaisat, si el mòbil ho permet.
+    if (esNatiu) {
+      pantallaCompleta(true);
+      return;
+    }
     const doc = document.documentElement;
     Promise.resolve(doc.requestFullscreen?.({ navigationUI: 'hide' }))
       .then(() => screen.orientation?.lock?.('landscape'))
@@ -2396,6 +2408,22 @@ sincro()
 
 // Es recarrega sola quan hi ha una versió nova, però mai mentre s'escriu un resultat o hi ha una finestra oberta.
 // Els gols que omple el marcador en directe no compten: estan desats a Firebase i tornen després de recarregar.
+// App Android: el botó enrere tanca el que hi hagi obert (diàleg, celebració, finestra, quadre a pantalla completa);
+// si no hi ha res obert, l'app es posa en segon pla (no es tanca: el torneig continua on era).
+if (esNatiu) {
+  enBotoEnrere(() => {
+    if (tancarDialeg) return tancarDialeg(dialeg.querySelector('.dialeg-pin') ? null : false);
+    const tancarCel = document.querySelector('#celebracio .cel-tancar');
+    if (tancarCel) return tancarCel.click();
+    if (!modal.hidden) return tancarModal();
+    if (ui.quadreComplet) {
+      tancarQuadreComplet();
+      return pintar();
+    }
+    minimitzar();
+  });
+}
+
 vigilarActualitzacions(
   () =>
     modal.hidden &&

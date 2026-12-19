@@ -79,3 +79,19 @@ versió nova, es recarrega sola. Al menú es veu la versió de cada dispositiu i
 Les icones (web, PWA i favicon) es generen amb `node eines/icona/generar.cjs` a partir de `eines/icona/dibuix.svg.txt`, amb el mateix format que Kasa Fit. Si canvien, cal pujar el `?v=` de `manifest.json` i `index.html`.
 
 A la pantalla de format, cada opció té **Veure el quadre**: mostra com quedarien les eliminatòries (amb «Equip 1», «Equip 2»…), sense sortejar ni començar res.
+
+## App Android (APK)
+
+L'app Android és la mateixa web dins d'una app (Capacitor): en obrir-la carrega
+https://zzdantezz1971.github.io/Torneig-Futbolin/, així que **cada canvi publicat arriba sol a l'app**, sense
+reinstal·lar res. Dins l'app la pantalla es manté encesa, el quadre a pantalla completa amaga les barres
+d'Android, compartir obre el menú d'Android i el botó enrere tanca el que hi hagi obert (si no, l'app es
+posa en segon pla). Sense internet en obrir-la, surt una pàgina «Sense connexió» que torna a provar sola.
+
+- Descàrrega (sempre l'última): https://github.com/zzDantezz1971/Torneig-Futbolin/releases/latest/download/torneig-futboli.apk
+- La genera GitHub Actions (`.github/workflows/android.yml`) quan canvia la part Android (`android/`,
+  `capacitor.config.json`, `eines/android/`, paquets) o a mà: *Actions → App Android → Run workflow*.
+- Va signada amb una clau fixa (`android/app/debug.keystore`): cada APK nou s'instal·la a sobre de l'anterior
+  sense perdre dades.
+- Les icones d'Android i la pantalla d'arrencada surten de `node eines/icona/generar.cjs`.
+- Codi propi de l'app: `js/natiu.js` (a la web no fa res) i `js/vendor/capacitor.js` (`npm run vendor`).

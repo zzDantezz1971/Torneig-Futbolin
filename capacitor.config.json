@@ -1,0 +1,14 @@
+{
+  "appId": "cat.torneigfutboli.app",
+  "appName": "Torneig Futbolí",
+  "webDir": "eines/android/www",
+  "backgroundColor": "#111111",
+  "server": {
+    "url": "https://zzdantezz1971.github.io/Torneig-Futbolin/",
+    "errorPath": "index.html"
+  },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "style": "DARK" }
+  }
+}
