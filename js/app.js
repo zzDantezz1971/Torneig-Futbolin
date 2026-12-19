@@ -674,7 +674,7 @@ function pantallaInici() {
   return `
     <div class="inici inici-nou">
       <div class="inici-cap">
-        <img src="icon-192.png?v=4" alt="" width="104" height="104">
+        <img src="icon-192.png?v=5" alt="" width="104" height="104">
         <h1>Torneig de Futbolí</h1>
         <div class="inici-lloc">La Sitgetana</div>
       </div>
