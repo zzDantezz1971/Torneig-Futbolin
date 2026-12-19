@@ -822,5 +822,3 @@ textarea:focus, .camp select:focus, .camp input:focus { outline: none; border-co
 .of-md3 { font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 6px;
     background: #4a9eff; color: #06121f; font-variant-numeric: tabular-nums; }
 .of-fase.md3 { border-color: rgba(74, 158, 255, .6); }
-.of-md3-linia { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #cfe3ff; margin: -2px 0 8px; }
-.of-md3-linia b { color: #8cc2ff; }
