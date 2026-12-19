@@ -137,9 +137,8 @@ export function idFormat(f) {
   return f.tipus === 'directa' ? `directa-${f.equips}` : `g${f.grups.join('.')}-k${f.classificats}`;
 }
 
-/** Formats amb la seva durada i si hi caben, ordenats: primer els que hi caben i els que donen més joc. */
+/** Formats amb la seva durada i si hi caben, ordenats de més llarg a més curt (els que no hi caben, al final). */
 export function opcions(equips, millorDe, tercerLloc, config) {
-  const ordre = { ok: 0, just: 1, no: 2 };
   return generarFormats(equips)
     .map((format) => {
       const partits = partitsPerFase(format, tercerLloc);
@@ -155,5 +154,5 @@ export function opcions(equips, millorDe, tercerLloc, config) {
         ...descriure(format),
       };
     })
-    .sort((a, b) => ordre[a.estat] - ordre[b.estat] || b.temps.esperat - a.temps.esperat);
+    .sort((a, b) => (a.estat === 'no') - (b.estat === 'no') || b.temps.esperat - a.temps.esperat || b.temps.pitjor - a.temps.pitjor);
 }

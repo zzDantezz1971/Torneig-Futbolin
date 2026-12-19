@@ -63,6 +63,16 @@ test('formats de 8 a 15 equips: sempre n\'hi ha que caben en 5 h', () => {
   }
 });
 
+test('les opcions van de més llarga a més curta, i les que no hi caben al final', () => {
+  for (const md of [UN, { ...UN, semis: 3, final: 3 }]) {
+    const llista = opcions(12, md, false, cfg);
+    const possibles = llista.filter((o) => o.estat !== 'no');
+    const primeraNo = llista.findIndex((o) => o.estat === 'no');
+    assert.ok(primeraNo === -1 || llista.slice(primeraNo).every((o) => o.estat === 'no'));
+    for (let i = 1; i < possibles.length; i++) assert.ok(possibles[i - 1].temps.esperat >= possibles[i].temps.esperat);
+  }
+});
+
 test('la lliga completa de 12 no hi cap', () => {
   const o = opcions(12, UN, false, cfg).find((x) => x.format.id === 'g12-k0');
   assert.equal(o.total, 66);
