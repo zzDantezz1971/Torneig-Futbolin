@@ -788,20 +788,47 @@ function pantallaOpcions() {
   for (let m = 120; m <= 480; m += 30) horesOpcions.push(m);
   if (!horesOpcions.includes(cfg.tempsDisponible)) horesOpcions.push(cfg.tempsDisponible);
 
+  // Durada curta per a les caselles: «3h45», «50 min».
+  const duradaCurta = (min) => {
+    const h = Math.floor(min / 60);
+    const m = Math.round(min % 60);
+    return h ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`;
+  };
+  const NOM_CURT = { grups: 'Grups', vuitens: 'Vuitens', quarts: 'Quarts', semis: 'Semis', final: 'Final' };
   const targeta = (o) => {
     const fi = formatHora(new Date(Date.now() + o.temps.esperat * 60000));
-    const pitjor = o.temps.pitjor > o.temps.esperat ? ` <span class="suau">(fins a ${formatDurada(o.temps.pitjor)})</span>` : '';
+    const triada = o.format.id === ui.formatTriat;
+    const nom = o.titol.split(' → ')[0];
+    const fasesFormat = fasesDelFormat(o.format);
+    const pastilles = fasesFormat
+      .map((f, i) => {
+        const text = f === 'grups' && o.format.grups?.length === 1 ? 'Lliga' : NOM_CURT[f] ?? (i === 0 ? 'Ronda prèvia' : f);
+        return `<span class="of-fase ${f === 'final' ? 'final' : ''}">${text}</span>`;
+      })
+      .join('<span class="of-uneix"></span>');
+    const pitjor = o.temps.pitjor > o.temps.esperat ? `fins a ${duradaCurta(o.temps.pitjor)}` : 'durada';
     return `
-      <button class="opcio ${o.format.id === ui.formatTriat ? 'triada' : ''} ${o.estat === 'no' ? 'no' : ''}" data-accio="triar-format" data-id="${o.format.id}" ${o.estat === 'no' ? 'disabled' : ''}>
-        <div class="opcio-titol"><span>${escapar(o.titol)}</span><span class="estat ${o.estat}">${ETIQUETA_ESTAT[o.estat]}</span></div>
-        <div class="opcio-detall">${escapar(o.detall)}</div>
-        <div class="opcio-xifres">
-          <span><b>${o.total}</b> partits</span>
-          <span>mínim <b>${o.minimPerEquip}</b> per equip</span>
-          <span><b>~${formatDurada(o.temps.esperat)}</b>${pitjor}</span>
-          <span>fi cap a les <b>${fi}</b></span>
+      <button class="opcio of ${triada ? 'triada' : ''} ${o.estat === 'no' ? 'no' : ''}" data-accio="triar-format" data-id="${o.format.id}" ${o.estat === 'no' ? 'disabled' : ''}>
+        <div class="of-cap">
+          <span class="of-nom">${escapar(nom)}</span>
+          <span class="estat ${o.estat}">${ETIQUETA_ESTAT[o.estat]}</span>
         </div>
-        ${o.estat === 'no' ? '' : `<span class="opcio-veure" role="button" tabindex="0" data-accio="previsualitzar" data-id="${o.format.id}">${ic('ull')}Veure el quadre</span>`}
+        <div class="of-fases">${pastilles}</div>
+        <div class="of-detall">${escapar(o.detall)}</div>
+        <div class="of-xifres">
+          <span><b>${o.total}</b><small>partits</small></span>
+          <span><b>${o.minimPerEquip}</b><small>mín./equip</small></span>
+          <span><b>${duradaCurta(o.temps.esperat)}</b><small>${pitjor}</small></span>
+          <span><b>${fi}</b><small>hora de fi</small></span>
+        </div>
+        ${
+          o.estat === 'no'
+            ? ''
+            : `<div class="of-peu">
+          <span class="opcio-veure" role="button" tabindex="0" data-accio="previsualitzar" data-id="${o.format.id}">${ic('ull')}Veure el quadre</span>
+          <span class="of-tria">${triada ? `${ic('check')}Triat` : '<i class="of-radio"></i>Triar'}</span>
+        </div>`
+        }
       </button>`;
   };
   const possibles = llista.filter((o) => o.estat !== 'no');
